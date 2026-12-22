@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>여행 체크리스트</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+      color: #3d2f22;
+      background: #fbf5ec;
+    }
+    h1 { font-size: 1.5rem; margin: 4px 0 16px; color: #c2410c; }
+    h2 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0 0 6px; }
+    .icon { width: 22px; height: 22px; flex: none; color: #ea580c; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; align-items: center; gap: 8px; padding: 7px 0; }
+    li label { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    li input:checked + span { text-decoration: line-through; color: #b8a690; }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: #ea580c; }
+    button { cursor: pointer; font: inherit; }
+    .category { margin-top: 16px; padding: 14px 16px; background: #fffdf9; border: 1px solid #f0e2cf; border-radius: 18px; }
+    .empty { margin: 4px 0; color: #b8a690; font-size: .9rem; }
+    .delete-button { border: none; background: none; color: #b45309; font-size: .85rem; padding: 6px 8px; }
+    .add-form { display: flex; gap: 6px; }
+    .add-form select, .add-form input { padding: 9px; border: 1px solid #e7d5bf; border-radius: 20px; background: #fffdf9; font: inherit; }
+    .add-form input { flex: 1; min-width: 0; }
+    .add-form button { padding: 9px 16px; border: none; border-radius: 20px; background: #ea580c; color: #fff; }
+    .uncheck-all-button { margin-top: 18px; width: 100%; padding: 11px; border: 1px dashed #e0b98f; border-radius: 20px; background: transparent; color: #9a3412; }
+    .message { padding: 8px 12px; border-radius: 12px; background: #fde8e8; color: #a11; }
+    .progress-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    #progress-text { font-weight: 600; }
+    #filter-button { padding: 8px 12px; border: 1px solid #e0b98f; border-radius: 20px; background: #fffdf9; color: #9a3412; font-size: .9rem; }
+    progress { display: block; width: 100%; height: 10px; margin: 8px 0 18px; border: none; border-radius: 8px; overflow: hidden; background: #f0e2cf; accent-color: #ea580c; }
+    progress::-webkit-progress-bar { background: #f0e2cf; }
+    progress::-webkit-progress-value { background: #ea580c; border-radius: 8px; }
+    .trip-row, .actions { display: flex; gap: 8px; margin-bottom: 16px; }
+    .trip-row select, .actions button { flex: 1; min-width: 0; }
+    .trip-row select, .trip-row button, dialog button, #duration {
+      font: inherit; padding: 11px; border-radius: 16px; border: 1px solid #e7d5bf; background: #fffdf9; color: #793411;
+    }
+    button.primary { background: #c2410c; color: white; border-color: #c2410c; }
+    dialog { width: min(440px, 94%); border: 0; padding: 0; background: #fbf5ec; color: inherit; border-radius: 22px; }
+    dialog::backdrop { background: #39241180; }
+    .scene { display: block; max-height: 18vh; background: #ffdfac; }
+    .wizard { padding: 20px; }
+    .wizard h2 { font-size: 1.2rem; margin: 18px 0 12px; }
+    @media (max-height: 680px) {
+      .scene { max-height: 13vh; }
+      .wizard { padding: 14px; }
+      #choices button svg { width: 40px; }
+    }
+    #choices { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    #choices button { min-height: 52px; }
+    #choices svg { display: block; width: 54px; margin: 4px auto 8px; }
+    #choices [aria-pressed="true"] { background: #ffead6; border-color: #c2410c; box-shadow: inset 0 0 0 1px #c2410c; font-weight: bold; }
+    #duration { width: 100%; margin-top: 10px; }
+    #hint { color: #80452a; font-size: .9rem; min-height: 42px; }
+    .actions { margin-bottom: 0; }
+    .actions .primary { flex: 2; }
+    button:disabled { opacity: .55; cursor: default; }
+    .reason { color: #975020; font-size: .8rem; }
+    li label { min-width: 0; overflow-wrap: anywhere; }
+    li input, .reason, .delete-button { flex: none; }
+    #summary { font-size: .95rem; color: #89390e; }
+  </style>
+</head>
+<body>
+  <h1>여행 체크리스트</h1>
+
+  <p id="message" class="message" hidden></p>
+  <div class="trip-row">
+    <select id="trips" aria-label="여행 목록"><option value="">기존 체크리스트</option></select>
+    <button class="primary" id="new-trip" type="button">새 여행 만들기</button>
+  </div>
+  <p id="summary" hidden></p>
+  <dialog aria-labelledby="question">
+    <svg class="scene" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 360 150" width="100%"><rect width="360" height="150" fill="#ffdfac"/><circle cx="257" cy="65" r="39" fill="#ff7844"/><path fill="#478b81" d="M0 96Q60 26 103 70T220 97L360 68V150H0"/><path fill="#64c5c2" d="M0 94H360V150H0"/><path fill="#fff2d1" d="M0 108Q194 105 250 150H0"/><path stroke="white" stroke-width="2" d="M228 102h47m-37 6h45m-33 7h16M143 31q8-8 16 0 9-10 17-3m-55 15q6-5 11 0 6-7 13-2" fill="none"/><g transform="translate(75 62) rotate(-14)"><path stroke="#643b30" stroke-width="4" d="M0 0v64"/><path fill="#f9542e" d="M-54 13A57 57 0 0 1 54 13Z"/><path fill="#fff9df" d="M-30 13Q-26-16 0-26Q-9-10-6 13M36 13Q29-19 0-26Q12-15 14 13"/></g><path d="M312 91V49L286 88H323L316 69V87H312M284 94H330L322 101H293Z" fill="white"/></svg>
+    <div class="wizard">
+      <strong id="step"></strong>
+      <progress id="steps" aria-label="여행 설정 단계" max="4"></progress>
+      <h2 id="question"></h2>
+      <div id="choices"></div>
+      <input id="duration" type="number" min="4" step="1" placeholder="숙박 일수 입력 (4박 이상)" aria-label="숙박 일수" hidden>
+      <p id="hint" role="status"></p>
+      <div class="actions">
+        <button id="back" type="button">취소</button>
+        <button id="next" type="button" class="primary">다음으로</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="progress-row">
+    <span id="progress-text" role="status"></span>
+    <button id="filter-button" type="button" aria-controls="checklist">남은 것만 보기</button>
+  </div>
+  <progress id="progress-bar" aria-label="준비 진행률" value="0"></progress>
+
+  <form id="add-form" class="add-form">
+    <select id="category-select" aria-label="카테고리"></select>
+    <input id="name-input" type="text" placeholder="챙길 물건" aria-label="챙길 물건">
+    <button type="submit">추가</button>
+  </form>
+
+  <div id="checklist"></div>
+
+  <button id="uncheck-all-button" class="uncheck-all-button" type="button">체크 모두 해제</button>
+
+  <script>
+    // 저장 형식을 바꾸면 v1을 올린다. 예전 데이터와 섞이지 않게 하기 위함 (AGENTS.md 참고)
+    const STORAGE_KEY = 'trip-check:v1';
+    const TRIPS_KEY = 'trip-check:v2';
+    const CATEGORIES = ['서류', '전자기기', '옷', '세면도구', '약'];
+    const DEFAULT_ITEMS = [
+      ['서류', '신분증·여권'],
+      ['서류', '예약 확인서 (교통·숙소)'],
+      ['서류', '카드·현금'],
+      ['전자기기', '휴대폰 충전기'],
+      ['전자기기', '보조배터리'],
+      ['전자기기', '이어폰'],
+      ['옷', '속옷'],
+      ['옷', '양말'],
+      ['옷', '잠옷'],
+      ['옷', '겉옷'],
+      ['세면도구', '칫솔·치약'],
+      ['세면도구', '세안제'],
+      ['세면도구', '화장품'],
+      ['약', '상비약 (소화제·진통제)'],
+      ['약', '밴드'],
+      ['약', '복용 중인 약'],
+    ];
+    // 카테고리 제목 옆 아이콘(SVG 도형). 특수 기호 문자는 기기마다 네모로 보일 수 있어 직접 그린다
+    const CATEGORY_ICONS = {
+      '서류': '<path d="M6 2h9l4 4v16H6z"/><path d="M9 11h7M9 15h7M9 19h4"/>',
+      '전자기기': '<rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/>',
+      '옷': '<path d="M8 3 3 6l2 4 3-1v12h8V9l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/>',
+      '세면도구': '<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>',
+      '약': '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>',
+    };
+
+    const messageElement = document.getElementById('message');
+    const checklistElement = document.getElementById('checklist');
+    const categorySelect = document.getElementById('category-select');
+    const nameInput = document.getElementById('name-input');
+    const progressText = document.getElementById('progress-text');
+    const progressBar = document.getElementById('progress-bar');
+    const filterButton = document.getElementById('filter-button');
+
+    const tripSelect = document.getElementById('trips');
+    const summary = document.getElementById('summary');
+    const dialog = document.querySelector('dialog');
+    const choices = document.getElementById('choices');
+    const duration = document.getElementById('duration');
+    const nextButton = document.getElementById('next');
+    const backButton = document.getElementById('back');
+    const question = document.getElementById('question');
+    const questions = [
+      ['어디로 떠나세요?', ['국내', '해외']],
+      ['여행지의 계절은요?', ['봄', '여름', '가을', '겨울']],
+      ['얼마나 머무르세요?', ['당일', '1박', '2박', '3박', '4박 이상']],
+      ['무엇을 하실 건가요?', ['관광', '물놀이', '등산', '캠핑', '호캉스', '스키']],
+    ];
+    const seasonIcons = [
+      '<svg aria-hidden="true" viewBox="0 0 80 80"><circle cx="40" cy="21" r="16" fill="#fa9db2" transform="rotate(0 40 40)"/><circle cx="40" cy="21" r="16" fill="#fa9db2" transform="rotate(72 40 40)"/><circle cx="40" cy="21" r="16" fill="#fa9db2" transform="rotate(144 40 40)"/><circle cx="40" cy="21" r="16" fill="#fa9db2" transform="rotate(216 40 40)"/><circle cx="40" cy="21" r="16" fill="#fa9db2" transform="rotate(288 40 40)"/><circle cx="40" cy="40" r="12" fill="#ffdb78"/></svg>',
+      '<svg aria-hidden="true" viewBox="0 0 80 80"><circle cx="40" cy="40" r="22" fill="#ffae24"/><path d="M40 5v7" transform="rotate(0 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/><path d="M40 5v7" transform="rotate(36 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/><path d="M40 5v7" transform="rotate(72 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/><path d="M40 5v7" transform="rotate(108 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/><path d="M40 5v7" transform="rotate(144 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/><path d="M40 5v7" transform="rotate(180 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/><path d="M40 5v7" transform="rotate(216 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/><path d="M40 5v7" transform="rotate(252 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/><path d="M40 5v7" transform="rotate(288 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/><path d="M40 5v7" transform="rotate(324 40 40)" stroke="#ff9322" stroke-width="5" stroke-linecap="round"/></svg>',
+      '<svg aria-hidden="true" viewBox="0 0 80 80"><path fill="#e37b39" d="M14 62Q0 22 67 8Q75 75 14 62"/><path stroke="#a84c1f" stroke-width="4" d="M7 71L54 26"/></svg>',
+      '<svg aria-hidden="true" viewBox="0 0 80 80"><path transform="rotate(0 40 40)" d="M40 6V74M29 13L40 24L51 13M29 67L40 56L51 67" stroke="#66b3ea" stroke-width="5" stroke-linecap="round" fill="none"/><path transform="rotate(60 40 40)" d="M40 6V74M29 13L40 24L51 13M29 67L40 56L51 67" stroke="#66b3ea" stroke-width="5" stroke-linecap="round" fill="none"/><path transform="rotate(120 40 40)" d="M40 6V74M29 13L40 24L51 13M29 67L40 56L51 67" stroke="#66b3ea" stroke-width="5" stroke-linecap="round" fill="none"/></svg>',
+    ];
+    const suggestions = {
+      해외: [['서류', '여권'], ['전자기기', '멀티 어댑터']],
+      봄: [['옷', '얇은 겉옷'], ['옷', '접이식 우산']],
+      여름: [['세면도구', '선크림'], ['옷', '챙 넓은 모자'], ['전자기기', '휴대용 선풍기']],
+      가을: [['옷', '바람막이'], ['옷', '얇은 머플러']],
+      겨울: [['옷', '장갑'], ['옷', '목도리'], ['옷', '보온 내의']],
+      관광: [['옷', '편한 운동화'], ['옷', '작은 가방']],
+      물놀이: [['옷', '수영복'], ['전자기기', '방수팩'], ['세면도구', '선크림']],
+      등산: [['옷', '등산화'], ['옷', '챙 넓은 모자'], ['세면도구', '선크림']],
+      캠핑: [['전자기기', '랜턴'], ['옷', '여벌 옷']],
+      호캉스: [['옷', '편한 실내복'], ['옷', '슬리퍼']],
+      스키: [['옷', '스키복'], ['옷', '스키 고글'], ['옷', '장갑']],
+    };
+    let step;
+    let answers;
+    let activities;
+
+    function updateStep() {
+      const selected = step === 3 ? activities : [answers[step]];
+      for (const button of choices.children) {
+        button.setAttribute('aria-pressed', selected.includes(button.textContent));
+      }
+      duration.hidden = step !== 2 || answers[2] !== '4박 이상';
+      nextButton.disabled = !selected[0] || (!duration.hidden &&
+        (!duration.validity.valid || !Number.isSafeInteger(duration.valueAsNumber + 1)));
+      const hints = ['필요한 서류와 전자기기를 추천해요.', '도착했을 때의 계절을 골라 주세요.',
+        '숙박 일수에 맞춰 속옷과 양말 수량을 정해요.', '여러 가지를 함께 고를 수 있어요.'];
+      const preview = suggestions[selected[0]];
+      document.getElementById('hint').textContent = step === 1 && preview
+        ? '추천 준비물 · ' + preview.map(([, name]) => name).join(', ') : hints[step];
+    }
+
+    function renderStep() {
+      const [title, options] = questions[step];
+      document.getElementById('step').textContent = '여행 준비　' + (step + 1) + ' / 4';
+      document.getElementById('steps').value = step + 1;
+      question.textContent = title;
+      choices.replaceChildren();
+      options.forEach((option, index) => {
+        const button = document.createElement('button');
+        if (step === 1) button.innerHTML = seasonIcons[index];
+        button.append(option);
+        button.onclick = () => {
+          if (step !== 3) answers[step] = option;
+          else if (activities.includes(option)) activities = activities.filter((value) => value !== option);
+          else activities.push(option);
+          updateStep();
+        };
+        choices.append(button);
+      });
+      backButton.textContent = step ? '이전' : '취소';
+      nextButton.textContent = step === 3 ? '맞춤 준비물 보기' : '다음으로';
+      updateStep();
+      choices.firstElementChild.focus();
+    }
+
+    function createTrip() {
+      const [destination, season, period] = answers;
+      const nights = period === '당일' ? 0 : period === '4박 이상' ? duration.valueAsNumber : parseInt(period, 10);
+      const days = nights + 1;
+      const lengthLabel = nights ? nights + '박 ' + days + '일' : '당일';
+      const list = [];
+      function add(category, name, reason) {
+        // 여러 조건에서 추천한 물건은 한 번만 챙기도록 한다.
+        if (!list.some((item) => item.name === name)) {
+          list.push({ id: createId(), category, name, checked: false, reason });
+        }
+      }
+      add('서류', '신분증', '기본');
+      for (const condition of [destination, season, ...activities]) {
+        for (const [category, name] of suggestions[condition] || []) add(category, name, condition);
+      }
+      for (const [category, name] of DEFAULT_ITEMS) {
+        if (['신분증·여권', '속옷', '양말', '겉옷'].includes(name)) continue;
+        if (!nights && (category === '세면도구' || name === '잠옷')) continue;
+        add(category, name, '기본');
+      }
+      if (nights) {
+        add('옷', '속옷 ' + days + '벌', lengthLabel);
+        add('옷', '양말 ' + days + '켤레', lengthLabel);
+      }
+      return { id: createId(), title: [destination, season, lengthLabel, ...activities].join(' · '), items: list };
+    }
+
+    document.getElementById('new-trip').onclick = () => {
+      step = 0;
+      answers = [];
+      activities = [];
+      duration.value = '';
+      dialog.showModal();
+      renderStep();
+    };
+    duration.oninput = updateStep;
+    backButton.onclick = () => {
+      if (!step) return dialog.close();
+      step--;
+      renderStep();
+    };
+    nextButton.onclick = () => {
+      if (step < 3) {
+        step++;
+        renderStep();
+        return;
+      }
+      const trip = createTrip();
+      trips.push(trip);
+      addTripOption(trip);
+      dialog.close();
+      selectTrip(trip.id);
+    };
+
+    // 기존 목록은 v1에 그대로 두고 새 여행과 마지막 선택만 v2에 저장한다.
+    const originalItems = loadItems();
+    let items = originalItems;
+    let trips = [];
+    let showRemainingOnly = false;
+    function addTripOption(trip) {
+      tripSelect.add(new Option(tripSelect.length + '. ' + trip.title, trip.id));
+    }
+
+    function selectTrip(id) {
+      tripSelect.value = id;
+      showRemainingOnly = false;
+      nameInput.value = '';
+      saveTrips();
+      render();
+    }
+
+    function saveTrips() {
+      try {
+        localStorage.setItem(TRIPS_KEY, JSON.stringify({ trips, active: tripSelect.value }));
+      } catch (error) {
+        showMessage('여행 목록을 저장하지 못했습니다. 새로고침하면 변경 내용이 사라질 수 있어요.');
+      }
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(TRIPS_KEY));
+      if (saved) {
+        if (!Array.isArray(saved.trips) || !saved.trips.every((trip) => Array.isArray(trip.items))) throw new Error();
+        trips = saved.trips;
+        trips.forEach(addTripOption);
+        if (trips.some((trip) => trip.id === saved.active)) tripSelect.value = saved.active;
+      }
+    } catch (error) {
+      showMessage('저장된 여행을 읽지 못했습니다. 기존 체크리스트만 표시합니다.');
+      document.getElementById('new-trip').disabled = true;
+    }
+    tripSelect.onchange = () => selectTrip(tripSelect.value);
+
+    function updateProgress() {
+      const completedCount = items.filter((item) => item.checked).length;
+      const percent = items.length ? Math.round(completedCount * 100 / items.length) : 0;
+      progressText.textContent = items.length
+        ? `${completedCount}/${items.length}개 완료 (${percent}%)`
+        : '항목을 추가해 주세요';
+      progressBar.max = items.length || 1;
+      progressBar.value = completedCount;
+    }
+
+    function createId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function createDefaultItems() {
+      return DEFAULT_ITEMS.map(([category, name]) => ({ id: createId(), category, name, checked: false }));
+    }
+
+    function showMessage(text) {
+      messageElement.textContent = text;
+      messageElement.hidden = false;
+    }
+
+    function loadItems() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        // 처음 여는 사람은 저장된 게 없으므로 기본 목록으로 시작한다
+        if (saved === null) return createDefaultItems();
+        return JSON.parse(saved);
+      } catch (error) {
+        showMessage('저장된 목록을 읽지 못해 기본 목록을 보여줍니다. 지금 목록을 고치면 예전 저장 내용은 덮어써집니다.');
+        return createDefaultItems();
+      }
+    }
+
+    function saveItems() {
+      if (tripSelect.value) return saveTrips();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (error) {
+        showMessage('저장하지 못했습니다. 새로고침하면 방금 바꾼 내용이 사라집니다.');
+      }
+    }
+
+    function createItemElement(item) {
+      const li = document.createElement('li');
+
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = item.checked;
+      checkbox.addEventListener('change', () => {
+        item.checked = checkbox.checked;
+        saveItems();
+        if (showRemainingOnly) {
+          render();
+        } else {
+          updateProgress();
+        }
+      });
+      const nameSpan = document.createElement('span');
+      // 사용자가 입력한 이름이므로 innerHTML이 아니라 textContent로 넣는다
+      nameSpan.textContent = item.name;
+      label.append(checkbox, nameSpan);
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'delete-button';
+      deleteButton.textContent = '삭제';
+      deleteButton.setAttribute('aria-label', item.name + ' 삭제');
+      deleteButton.addEventListener('click', () => {
+        items.splice(items.indexOf(item), 1);
+        saveItems();
+        render();
+      });
+
+      li.append(label);
+      if (item.reason) {
+        const reason = document.createElement('small');
+        reason.className = 'reason';
+        reason.textContent = item.reason;
+        li.append(reason);
+      }
+      li.append(deleteButton);
+      return li;
+    }
+
+    function render() {
+      const trip = trips.find((entry) => entry.id === tripSelect.value);
+      items = trip ? trip.items : originalItems;
+      summary.hidden = !trip;
+      summary.textContent = trip ? trip.title : '';
+      updateProgress();
+      filterButton.textContent = showRemainingOnly ? '전체 보기' : '남은 것만 보기';
+      const visibleItems = showRemainingOnly ? items.filter((item) => !item.checked) : items;
+      checklistElement.replaceChildren();
+      if (showRemainingOnly && items.length && visibleItems.length === 0) {
+        const notice = document.createElement('p');
+        notice.textContent = '모두 챙겼어요!';
+        checklistElement.append(notice);
+      }
+      for (const category of CATEGORIES) {
+        const categoryItems = visibleItems.filter((item) => item.category === category);
+        const section = document.createElement('section');
+        section.className = 'category';
+
+        const heading = document.createElement('h2');
+        // 아이콘은 위에 고정해 둔 값이라 innerHTML로 넣어도 된다. 사용자 입력은 여기 들어가지 않는다
+        heading.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+          + CATEGORY_ICONS[category] + '</svg>';
+        heading.append(category);
+        section.append(heading);
+
+        if (categoryItems.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'empty';
+          const hasItems = items.some((item) => item.category === category);
+          empty.textContent = hasItems ? '다 챙겼어요' : '아직 항목이 없어요';
+          section.append(empty);
+        } else {
+          const list = document.createElement('ul');
+          for (const item of categoryItems) {
+            list.append(createItemElement(item));
+          }
+          section.append(list);
+        }
+        checklistElement.append(section);
+      }
+    }
+
+    for (const category of CATEGORIES) {
+      const option = document.createElement('option');
+      option.value = category;
+      option.textContent = category;
+      categorySelect.append(option);
+    }
+
+    filterButton.addEventListener('click', () => {
+      showRemainingOnly = !showRemainingOnly;
+      render();
+    });
+
+    document.getElementById('add-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      if (name === '') {
+        nameInput.focus();
+        return;
+      }
+      items.push({ id: createId(), category: categorySelect.value, name, checked: false });
+      saveItems();
+      render();
+      nameInput.value = '';
+      nameInput.focus();
+    });
+
+    document.getElementById('uncheck-all-button').addEventListener('click', () => {
+      for (const item of items) item.checked = false;
+      saveItems();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
