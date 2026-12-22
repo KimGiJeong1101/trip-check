@@ -8,10 +8,17 @@ Claude와 Codex가 번갈아 작업한다. 규칙은 이 파일에만 쓰고, `C
 - `PROGRESS.md`: 진행 기록. 작업을 시작할 때 읽고, 끝낼 때 갱신한다. 다음 작업자(다른 AI일 수 있음)가 이 파일만 보고 이어받을 수 있게 쓴다.
 
 ## 데이터
-- 브라우저 localStorage의 `trip-check:v1` 키에 항목 배열(JSON)로 저장한다.
-- 항목 형식: `{ id: string, category: string, name: string, checked: boolean }`
+브라우저 localStorage에 JSON으로 저장한다. 키 세 개는 서로 독립이다.
+- `trip-check:v1`: "기존 체크리스트"(처음부터 있던 목록)의 항목 배열.
+- `trip-check:v2`: "새 여행 만들기"로 만든 여행들. `{ trips: [{ id, title, items }], active }`. `active`는 지금 고른 여행의 `id`이고, 빈 문자열이면 기존 체크리스트다.
+- `trip-check:leave:v1`: 집·숙소 나서기 전 점검의 체크 상태. `{ home: string[], stay: string[] }` (체크한 항목 이름 목록). 여행마다 따로 두지 않고 하나만 둔다.
+- 항목 형식: `{ id: string, category: string, name: string, checked: boolean, reason?: string }`. `reason`은 새 여행의 추천 항목에만 붙는다(추천 이유).
 - `category`는 `index.html`의 `CATEGORIES` 값 중 하나다.
-- 저장 형식을 바꾸면 키의 버전(`v1`)을 올리고, 예전 데이터를 어떻게 옮길지 `PROGRESS.md`에 적는다. 이미 쓰던 체크리스트가 사라지지 않게 하기 위함이다.
+- 저장 형식을 바꾸면 키의 버전을 올리고, 예전 데이터를 어떻게 옮길지 `PROGRESS.md`에 적는다. 이미 쓰던 체크리스트가 사라지지 않게 하기 위함이다.
+
+## git
+- GitHub 저장소(`KimGiJeong1101/trip-check`, 브랜치 `main`)로 관리한다.
+- 커밋·push는 사용자가 요청할 때만 한다. 커밋은 기능 하나당 하나로 나눈다.
 
 ## 실행·확인
 - 실행: `index.html`을 브라우저로 연다. 빌드·테스트 도구는 없다.
