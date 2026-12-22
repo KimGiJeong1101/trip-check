@@ -77,8 +77,8 @@
     #small-dialog-hint { min-height: 1.4em; margin: 0 0 8px; color: #b91c1c; font-size: .9rem; }
     .edit-button, .edit-save, .edit-cancel { flex: none; border: none; background: none; color: #793411; font-size: .85rem; padding: 6px 4px; }
     .edit-input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #e0b98f; border-radius: 12px; background: #fff; font: inherit; }
-    .bottom-actions { display: flex; gap: 8px; margin-top: 18px; }
-    .bottom-actions .uncheck-all-button { margin-top: 0; }
+    .bottom-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .bottom-actions .uncheck-all-button { flex: 1 1 auto; width: auto; margin-top: 0; padding: 11px 6px; font-size: .9rem; white-space: nowrap; }
     .copy-status { min-height: 1.4em; margin: 6px 0 0; color: #793411; font-size: .9rem; text-align: center; }
     .leave-check summary { cursor: pointer; font-size: 1.05rem; font-weight: 700; }
     .leave-check ul { margin-top: 8px; }
@@ -145,6 +145,7 @@
   <div class="bottom-actions">
     <button id="uncheck-all-button" class="uncheck-all-button" type="button">체크 모두 해제</button>
     <button id="copy-button" class="uncheck-all-button" type="button">목록 복사</button>
+    <button id="share-button" class="uncheck-all-button" type="button">공유 링크</button>
   </div>
   <p id="copy-status" class="copy-status" role="status"></p>
 
@@ -684,13 +685,16 @@
     }
 
     let copyStatusTimer;
-    document.getElementById('copy-button').addEventListener('click', async () => {
-      const text = buildListText();
+    function showCopyStatus(text) {
+      copyStatus.textContent = text;
+      clearTimeout(copyStatusTimer);
+      copyStatusTimer = setTimeout(() => { copyStatus.textContent = ''; }, 3000);
+    }
+
+    async function copyToClipboard(text, successText) {
       try {
         await navigator.clipboard.writeText(text);
-        copyStatus.textContent = '복사했어요. 카톡 등에 붙여넣으세요.';
-        clearTimeout(copyStatusTimer);
-        copyStatusTimer = setTimeout(() => { copyStatus.textContent = ''; }, 3000);
+        showCopyStatus(successText);
       } catch (error) {
         // 브라우저가 복사를 막으면 글을 직접 보여줘서 복사된 줄 알고 넘어가지 않게 한다
         openSmallDialog({
@@ -701,7 +705,100 @@
           cancelLabel: null,
         });
       }
+    }
+
+    document.getElementById('copy-button').addEventListener('click', () => {
+      copyToClipboard(buildListText(), '복사했어요. 카톡 등에 붙여넣으세요.');
     });
+
+    // 공유 링크: 목록을 주소의 # 뒤에 담는다. # 뒤는 서버로 전송되지 않아 목록 내용이 서버 기록에 남지 않는다
+    // 형식은 AGENTS.md "공유 링크" 절 참고
+    const SHARE_BASE_URL = 'https://kimgijeong1101.github.io/trip-check/';
+
+    function encodeShare(data) {
+      const bytes = new TextEncoder().encode(JSON.stringify(data));
+      let binary = '';
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    // 잘린 링크나 형식이 다른 링크는 예외를 던진다. 받는 쪽에서 안내 문구로 바꿔 보여준다
+    function parseSharedList(text) {
+      const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+      const valid = data && data.v === 1 && typeof data.t === 'string' && data.t.trim() !== ''
+        && Array.isArray(data.i) && data.i.length > 0
+        && data.i.every((entry) => Array.isArray(entry) && CATEGORIES.includes(entry[0])
+          && typeof entry[1] === 'string' && entry[1].trim() !== ''
+          && (entry[2] === undefined || typeof entry[2] === 'string'));
+      if (!valid) throw new Error('공유 링크 형식이 아님');
+      return { title: data.t.trim(), items: data.i };
+    }
+
+    function buildShareLink() {
+      const trip = currentTrip();
+      // 체크 상태는 넣지 않는다. 받는 사람이 자기 짐 기준으로 처음부터 체크하게 한다
+      const data = {
+        v: 1,
+        t: trip ? trip.title : '기존 체크리스트',
+        i: items.map((item) => (item.reason ? [item.category, item.name, item.reason] : [item.category, item.name])),
+      };
+      // PC 파일로 열었을 때의 주소(file:///...)는 친구 폰에서 열리지 않으므로 GitHub Pages 주소로 만든다
+      const base = location.protocol === 'file:' ? SHARE_BASE_URL : location.origin + location.pathname;
+      return base + '#share=' + encodeShare(data);
+    }
+
+    document.getElementById('share-button').addEventListener('click', () => {
+      if (items.length === 0) {
+        showCopyStatus('공유할 항목이 없어요.');
+        return;
+      }
+      copyToClipboard(buildShareLink(), '링크를 복사했어요. 카톡에 붙여넣으세요.');
+    });
+
+    function receiveSharedList() {
+      const match = location.hash.match(/^#share=(.+)$/);
+      if (!match) return;
+      // 새로고침해도 다시 묻지 않게 주소에서 공유 부분을 지운다
+      try {
+        history.replaceState(null, '', location.pathname + location.search);
+      } catch (error) {
+        location.hash = '';
+      }
+      let shared;
+      try {
+        shared = parseSharedList(match[1]);
+      } catch (error) {
+        showMessage('공유 링크를 읽지 못했어요. 링크 전체가 복사됐는지 확인해 주세요.');
+        return;
+      }
+      // 저장된 여행을 읽지 못한 상태에서 추가하면 깨진 저장값을 덮어쓰게 되므로 막는다
+      if (document.getElementById('new-trip').disabled) {
+        showMessage('저장된 여행을 읽지 못하는 상태라 공유받은 목록을 추가하지 않았어요.');
+        return;
+      }
+      openSmallDialog({
+        title: '공유받은 목록',
+        text: `'${shared.title}' (${shared.items.length}개)을 내 여행에 추가할까요?`,
+        okLabel: '추가',
+        cancelLabel: '안 함',
+        onOk: () => {
+          const trip = {
+            id: createId(),
+            title: shared.title,
+            items: shared.items.map(([category, name, reason]) => (reason
+              ? { id: createId(), category, name: name.trim(), checked: false, reason }
+              : { id: createId(), category, name: name.trim(), checked: false })),
+          };
+          trips.push(trip);
+          addTripOption(trip);
+          selectTrip(trip.id);
+        },
+      });
+    }
+    // 이미 열린 창에 다른 공유 링크를 붙여넣어 주소의 # 뒤만 바뀌어도 받는다
+    window.addEventListener('hashchange', receiveSharedList);
 
     // 집·숙소 나서기 전 점검. 항목은 고정이고 체크 상태는 여행과 상관없이 하나만 저장한다
     const LEAVE_KEY = 'trip-check:leave:v1';
@@ -783,6 +880,7 @@
 
     renderLeaveChecks();
     render();
+    receiveSharedList();
   </script>
 </body>
 </html>

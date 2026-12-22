@@ -16,6 +16,12 @@ Claude와 Codex가 번갈아 작업한다. 규칙은 이 파일에만 쓰고, `C
 - `category`는 `index.html`의 `CATEGORIES` 값 중 하나다.
 - 저장 형식을 바꾸면 키의 버전을 올리고, 예전 데이터를 어떻게 옮길지 `PROGRESS.md`에 적는다. 이미 쓰던 체크리스트가 사라지지 않게 하기 위함이다.
 
+## 공유 링크
+- 모양: `<주소>#share=<데이터>`. 데이터는 `{ v: 1, t: 제목, i: [[category, name, reason?], ...] }`를 JSON → UTF-8 → base64url로 바꾼 것이다. 체크 상태는 넣지 않는다.
+- `#` 뒤에 담는 이유: 서버로 전송되지 않아 목록 내용이 서버 기록에 남지 않는다.
+- PC 파일(`file:`)로 열었을 때는 `SHARE_BASE_URL`(GitHub Pages 주소 `https://kimgijeong1101.github.io/trip-check/`)로 링크를 만든다. 이 주소는 저장소를 공개하고 Pages를 켜야 열린다.
+- 형식을 바꾸면 `v`를 올리고, 받는 쪽이 예전 `v`도 읽을지 정한다. 이미 보낸 링크가 깨지지 않게 하기 위함이다.
+
 ## git
 - GitHub 저장소(`KimGiJeong1101/trip-check`, 브랜치 `main`)로 관리한다.
 - 커밋·push는 사용자가 요청할 때만 한다. 커밋은 기능 하나당 하나로 나눈다.
