@@ -67,6 +67,22 @@
     li label { min-width: 0; overflow-wrap: anywhere; }
     li input, .reason, .delete-button { flex: none; }
     #summary { font-size: .95rem; color: #89390e; }
+    .trip-tools { display: flex; gap: 8px; margin: -8px 0 16px; }
+    .trip-tools[hidden] { display: none; }
+    .trip-tools button { flex: 1; padding: 8px; border: 1px solid #e7d5bf; border-radius: 16px; background: #fffdf9; color: #793411; }
+    button.danger { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+    #small-dialog-input, #small-dialog-textarea { display: block; width: 100%; margin-bottom: 12px; padding: 10px; border: 1px solid #e7d5bf; border-radius: 12px; background: #fffdf9; font: inherit; }
+    #small-dialog-textarea { height: 40vh; resize: vertical; }
+    #small-dialog-input[hidden], #small-dialog-textarea[hidden] { display: none; }
+    #small-dialog-hint { min-height: 1.4em; margin: 0 0 8px; color: #b91c1c; font-size: .9rem; }
+    .edit-button, .edit-save, .edit-cancel { flex: none; border: none; background: none; color: #793411; font-size: .85rem; padding: 6px 4px; }
+    .edit-input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #e0b98f; border-radius: 12px; background: #fff; font: inherit; }
+    .bottom-actions { display: flex; gap: 8px; margin-top: 18px; }
+    .bottom-actions .uncheck-all-button { margin-top: 0; }
+    .copy-status { min-height: 1.4em; margin: 6px 0 0; color: #793411; font-size: .9rem; text-align: center; }
+    .leave-check summary { cursor: pointer; font-size: 1.05rem; font-weight: 700; }
+    .leave-check ul { margin-top: 8px; }
+    .leave-check .uncheck-all-button { margin-top: 8px; padding: 8px; }
   </style>
 </head>
 <body>
@@ -76,6 +92,10 @@
   <div class="trip-row">
     <select id="trips" aria-label="여행 목록"><option value="">기존 체크리스트</option></select>
     <button class="primary" id="new-trip" type="button">새 여행 만들기</button>
+  </div>
+  <div id="trip-tools" class="trip-tools" hidden>
+    <button id="rename-trip" type="button">이름 바꾸기</button>
+    <button id="delete-trip" type="button">여행 삭제</button>
   </div>
   <p id="summary" hidden></p>
   <dialog aria-labelledby="question">
@@ -90,6 +110,20 @@
       <div class="actions">
         <button id="back" type="button">취소</button>
         <button id="next" type="button" class="primary">다음으로</button>
+      </div>
+    </div>
+  </dialog>
+  <!-- 이름 바꾸기, 삭제 확인, 복사 실패 시 직접 복사에 같이 쓰는 작은 창 -->
+  <dialog id="small-dialog" aria-labelledby="small-dialog-title">
+    <div class="wizard">
+      <h2 id="small-dialog-title"></h2>
+      <p id="small-dialog-text"></p>
+      <input id="small-dialog-input" type="text" aria-labelledby="small-dialog-title">
+      <textarea id="small-dialog-textarea" readonly aria-labelledby="small-dialog-title"></textarea>
+      <p id="small-dialog-hint" role="status"></p>
+      <div class="actions">
+        <button id="small-dialog-cancel" type="button">취소</button>
+        <button id="small-dialog-ok" type="button" class="primary">확인</button>
       </div>
     </div>
   </dialog>
@@ -108,10 +142,16 @@
 
   <div id="checklist"></div>
 
-  <button id="uncheck-all-button" class="uncheck-all-button" type="button">체크 모두 해제</button>
+  <div class="bottom-actions">
+    <button id="uncheck-all-button" class="uncheck-all-button" type="button">체크 모두 해제</button>
+    <button id="copy-button" class="uncheck-all-button" type="button">목록 복사</button>
+  </div>
+  <p id="copy-status" class="copy-status" role="status"></p>
+
+  <div id="leave-checks"></div>
 
   <script>
-    // 저장 형식을 바꾸면 v1을 올린다. 예전 데이터와 섞이지 않게 하기 위함 (AGENTS.md 참고)
+    // 저장 키별 형식은 AGENTS.md "데이터" 절 참고. 형식을 바꾸면 키의 버전을 올린다
     const STORAGE_KEY = 'trip-check:v1';
     const TRIPS_KEY = 'trip-check:v2';
     const CATEGORIES = ['서류', '전자기기', '옷', '세면도구', '약'];
@@ -149,6 +189,45 @@
     const progressText = document.getElementById('progress-text');
     const progressBar = document.getElementById('progress-bar');
     const filterButton = document.getElementById('filter-button');
+    const tripTools = document.getElementById('trip-tools');
+    const copyStatus = document.getElementById('copy-status');
+
+    const smallDialog = document.getElementById('small-dialog');
+    const smallDialogInput = document.getElementById('small-dialog-input');
+    const smallDialogTextarea = document.getElementById('small-dialog-textarea');
+    const smallDialogHint = document.getElementById('small-dialog-hint');
+    const smallDialogOk = document.getElementById('small-dialog-ok');
+    const smallDialogCancel = document.getElementById('small-dialog-cancel');
+    let smallDialogOnOk = null;
+
+    // 작은 창: 열 때마다 보일 칸과 버튼 문구를 정한다. onOk가 false를 돌려주면 창을 닫지 않는다
+    function openSmallDialog({ title, text = '', input = null, textarea = null, okLabel = '확인', cancelLabel = '취소', danger = false, onOk = null }) {
+      document.getElementById('small-dialog-title').textContent = title;
+      document.getElementById('small-dialog-text').textContent = text;
+      smallDialogInput.hidden = input === null;
+      smallDialogInput.value = input ?? '';
+      smallDialogTextarea.hidden = textarea === null;
+      smallDialogTextarea.value = textarea ?? '';
+      smallDialogHint.textContent = '';
+      smallDialogOk.textContent = okLabel;
+      smallDialogOk.classList.toggle('danger', danger);
+      smallDialogCancel.hidden = cancelLabel === null;
+      smallDialogCancel.textContent = cancelLabel ?? '';
+      smallDialogOnOk = onOk;
+      smallDialog.showModal();
+      if (input !== null) smallDialogInput.select();
+      else if (textarea !== null) smallDialogTextarea.select();
+      // 삭제 확인 창에서 Enter를 바로 눌러도 지워지지 않게 취소 버튼에 먼저 둔다
+      else smallDialogCancel.focus();
+    }
+    smallDialogOk.addEventListener('click', () => {
+      if (smallDialogOnOk && smallDialogOnOk() === false) return;
+      smallDialog.close();
+    });
+    smallDialogCancel.addEventListener('click', () => smallDialog.close());
+    smallDialogInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') smallDialogOk.click();
+    });
 
     const tripSelect = document.getElementById('trips');
     const summary = document.getElementById('summary');
@@ -320,6 +399,54 @@
     }
     tripSelect.onchange = () => selectTrip(tripSelect.value);
 
+    function currentTrip() {
+      return trips.find((entry) => entry.id === tripSelect.value);
+    }
+
+    // 여행을 지우면 번호가 다시 1부터 매겨지도록 선택 상자를 새로 채운다
+    function renderTripOptions() {
+      const active = tripSelect.value;
+      while (tripSelect.length > 1) tripSelect.remove(1);
+      trips.forEach(addTripOption);
+      tripSelect.value = trips.some((trip) => trip.id === active) ? active : '';
+    }
+
+    document.getElementById('rename-trip').addEventListener('click', () => {
+      const trip = currentTrip();
+      openSmallDialog({
+        title: '여행 이름 바꾸기',
+        input: trip.title,
+        okLabel: '저장',
+        onOk: () => {
+          const title = smallDialogInput.value.trim();
+          if (title === '') {
+            smallDialogHint.textContent = '이름을 입력해 주세요.';
+            smallDialogInput.focus();
+            return false;
+          }
+          trip.title = title;
+          renderTripOptions();
+          saveTrips();
+          render();
+        },
+      });
+    });
+
+    document.getElementById('delete-trip').addEventListener('click', () => {
+      const trip = currentTrip();
+      openSmallDialog({
+        title: '여행 삭제',
+        text: `'${trip.title}' 여행을 지울까요? 체크 상태와 추가한 항목도 같이 사라지고 되돌릴 수 없어요.`,
+        okLabel: '삭제',
+        danger: true,
+        onOk: () => {
+          trips = trips.filter((entry) => entry.id !== trip.id);
+          renderTripOptions();
+          selectTrip('');
+        },
+      });
+    });
+
     function updateProgress() {
       const completedCount = items.filter((item) => item.checked).length;
       const percent = items.length ? Math.round(completedCount * 100 / items.length) : 0;
@@ -339,7 +466,8 @@
     }
 
     function showMessage(text) {
-      messageElement.textContent = text;
+      // 저장값이 여러 개 깨졌을 때 앞의 안내가 지워지지 않게 이어 붙인다
+      messageElement.textContent = messageElement.hidden ? text : messageElement.textContent + ' ' + text;
       messageElement.hidden = false;
     }
 
@@ -396,6 +524,14 @@
         render();
       });
 
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'edit-button';
+      editButton.textContent = '수정';
+      editButton.setAttribute('aria-label', item.name + ' 이름 수정');
+      editButton.addEventListener('click', () => startEdit(li, item));
+
+      li.dataset.id = item.id;
       li.append(label);
       if (item.reason) {
         const reason = document.createElement('small');
@@ -403,13 +539,61 @@
         reason.textContent = item.reason;
         li.append(reason);
       }
-      li.append(deleteButton);
+      li.append(editButton, deleteButton);
       return li;
+    }
+
+    // 항목 이름 고치기: 그 줄을 입력칸으로 바꾼다. Enter는 저장, Esc는 취소
+    function startEdit(li, item) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'edit-input';
+      input.value = item.name;
+      input.setAttribute('aria-label', item.name + ' 새 이름');
+
+      const saveButton = document.createElement('button');
+      saveButton.type = 'button';
+      saveButton.className = 'edit-save';
+      saveButton.textContent = '저장';
+
+      const cancelButton = document.createElement('button');
+      cancelButton.type = 'button';
+      cancelButton.className = 'edit-cancel';
+      cancelButton.textContent = '취소';
+
+      // 다시 그린 뒤에도 키보드 위치가 맨 위로 튀지 않게 그 항목의 수정 버튼으로 돌려놓는다
+      const finish = () => {
+        render();
+        const button = checklistElement.querySelector(`[data-id="${item.id}"] .edit-button`);
+        if (button) button.focus();
+      };
+      const save = () => {
+        const name = input.value.trim();
+        if (name === '') {
+          input.value = '';
+          input.placeholder = '이름을 입력해 주세요';
+          input.focus();
+          return;
+        }
+        item.name = name;
+        saveItems();
+        finish();
+      };
+      saveButton.addEventListener('click', save);
+      cancelButton.addEventListener('click', finish);
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') save();
+        else if (event.key === 'Escape') finish();
+      });
+
+      li.replaceChildren(input, saveButton, cancelButton);
+      input.select();
     }
 
     function render() {
       const trip = trips.find((entry) => entry.id === tripSelect.value);
       items = trip ? trip.items : originalItems;
+      tripTools.hidden = !trip;
       summary.hidden = !trip;
       summary.textContent = trip ? trip.title : '';
       updateProgress();
@@ -482,6 +666,122 @@
       render();
     });
 
+    // 카톡 등에 붙여넣을 글. 화면에 보이는 그대로(남은 것만 보기면 남은 것만) 만든다
+    function buildListText() {
+      const trip = currentTrip();
+      const visibleItems = showRemainingOnly ? items.filter((item) => !item.checked) : items;
+      const lines = ['[여행 체크리스트] ' + (trip ? trip.title : '기존 체크리스트'), progressText.textContent];
+      if (showRemainingOnly) lines.push('(남은 것만)');
+      for (const category of CATEGORIES) {
+        const categoryItems = visibleItems.filter((item) => item.category === category);
+        if (categoryItems.length === 0) continue;
+        lines.push('', category);
+        // 특수 기호(☑ 등)는 휴대폰에 따라 네모로 깨질 수 있어 [v], [ ]로 쓴다
+        for (const item of categoryItems) lines.push((item.checked ? '[v] ' : '[ ] ') + item.name);
+      }
+      if (items.length && visibleItems.length === 0) lines.push('', '모두 챙겼어요');
+      return lines.join('\n');
+    }
+
+    let copyStatusTimer;
+    document.getElementById('copy-button').addEventListener('click', async () => {
+      const text = buildListText();
+      try {
+        await navigator.clipboard.writeText(text);
+        copyStatus.textContent = '복사했어요. 카톡 등에 붙여넣으세요.';
+        clearTimeout(copyStatusTimer);
+        copyStatusTimer = setTimeout(() => { copyStatus.textContent = ''; }, 3000);
+      } catch (error) {
+        // 브라우저가 복사를 막으면 글을 직접 보여줘서 복사된 줄 알고 넘어가지 않게 한다
+        openSmallDialog({
+          title: '직접 복사해 주세요',
+          text: '브라우저가 자동 복사를 막았어요. 아래 글을 전체 선택(Ctrl+A)해서 복사해 주세요.',
+          textarea: text,
+          okLabel: '닫기',
+          cancelLabel: null,
+        });
+      }
+    });
+
+    // 집·숙소 나서기 전 점검. 항목은 고정이고 체크 상태는 여행과 상관없이 하나만 저장한다
+    const LEAVE_KEY = 'trip-check:leave:v1';
+    const LEAVE_CHECKS = [
+      { key: 'home', title: '집 나서기 전 점검', names: ['가스 밸브 잠그기', '창문 닫기', '전등·멀티탭 끄기', '보일러 외출 모드', '음식물 쓰레기 버리기', '냉장고 상할 음식 정리', '현관문 잠그기'] },
+      { key: 'stay', title: '숙소 나서기 전 점검', names: ['콘센트에 꽂아 둔 충전기', '옷장·서랍', '욕실 세면도구', '객실 금고', '객실 냉장고', '침대 주변·베개 밑', '여권·지갑·휴대폰'] },
+    ];
+
+    function loadLeaveChecked() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LEAVE_KEY));
+        if (saved === null) return { home: [], stay: [] };
+        if (!Array.isArray(saved.home) || !Array.isArray(saved.stay)) throw new Error();
+        return saved;
+      } catch (error) {
+        showMessage('점검 목록의 체크 상태를 읽지 못해 모두 해제된 상태로 보여줍니다.');
+        return { home: [], stay: [] };
+      }
+    }
+
+    function saveLeaveChecked() {
+      try {
+        localStorage.setItem(LEAVE_KEY, JSON.stringify(leaveChecked));
+      } catch (error) {
+        showMessage('점검 목록을 저장하지 못했습니다. 새로고침하면 방금 바꾼 내용이 사라집니다.');
+      }
+    }
+
+    const leaveChecked = loadLeaveChecked();
+
+    function renderLeaveChecks() {
+      const container = document.getElementById('leave-checks');
+      for (const { key, title, names } of LEAVE_CHECKS) {
+        const details = document.createElement('details');
+        details.className = 'category leave-check';
+        const summaryElement = document.createElement('summary');
+        const list = document.createElement('ul');
+
+        const updateCount = () => {
+          const count = checkboxes.filter((checkbox) => checkbox.checked).length;
+          summaryElement.textContent = `${title} (${count}/${names.length})`;
+        };
+        const checkboxes = names.map((name) => {
+          const li = document.createElement('li');
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = leaveChecked[key].includes(name);
+          checkbox.addEventListener('change', () => {
+            leaveChecked[key] = names.filter((other, index) => checkboxes[index].checked);
+            saveLeaveChecked();
+            updateCount();
+          });
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = name;
+          label.append(checkbox, nameSpan);
+          li.append(label);
+          list.append(li);
+          return checkbox;
+        });
+
+        const clearButton = document.createElement('button');
+        clearButton.type = 'button';
+        clearButton.className = 'uncheck-all-button';
+        clearButton.textContent = '모두 해제';
+        clearButton.setAttribute('aria-label', title + ' 모두 해제');
+        clearButton.addEventListener('click', () => {
+          for (const checkbox of checkboxes) checkbox.checked = false;
+          leaveChecked[key] = [];
+          saveLeaveChecked();
+          updateCount();
+        });
+
+        updateCount();
+        details.append(summaryElement, list, clearButton);
+        container.append(details);
+      }
+    }
+
+    renderLeaveChecks();
     render();
   </script>
 </body>
