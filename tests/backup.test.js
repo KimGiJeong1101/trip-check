@@ -10,7 +10,7 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const KEYS = ['trip-check:v1', 'trip-check:v2', 'trip-check:leave:v1'];
   const add = (category, name) => {
-    $('#category-select').value = category;
+    $(`#category-options input[value="${category}"]`).click();
     $('#name-input').value = name;
     $('#add-form button[type=submit]').click();
   };

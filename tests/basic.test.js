@@ -5,15 +5,22 @@
   const check = (name, ok, detail) => results.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' (' + detail + ')' : ''));
   const boxes = () => [...document.querySelectorAll('#checklist input[type=checkbox]')];
   const names = () => [...document.querySelectorAll('#checklist li span')].map((s) => s.textContent);
-  const headings = () => [...document.querySelectorAll('#checklist h2')].map((h) => h.textContent);
+  // 카테고리 제목에는 아이콘과 개수(1/3)도 들어 있어 이름 글자만 뽑는다
+  const headingText = (h) => [...h.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('');
+  const headings = () => [...document.querySelectorAll('#checklist h2')].map(headingText);
   const categoryItems = (category) => {
-    const h = [...document.querySelectorAll('#checklist h2')].find((x) => x.textContent === category);
+    const h = [...document.querySelectorAll('#checklist h2')].find((x) => headingText(x) === category);
     return [...h.nextElementSibling.querySelectorAll('span')].map((s) => s.textContent);
   };
   const add = (category, name) => {
-    document.getElementById('category-select').value = category;
+    document.querySelector(`#category-options input[value="${category}"]`).click();
     document.getElementById('name-input').value = name;
     document.querySelector('#add-form button[type=submit]').click();
+  };
+  // 줄 끝 ⋯ 메뉴를 열고 고치기(edit)나 삭제(delete)를 누른다
+  const openMenu = (li, action) => {
+    li.querySelector('.more-button').click();
+    document.getElementById('item-' + action).click();
   };
 
   if (phase === '1') {
@@ -27,7 +34,7 @@
     add('옷', '   ');
     check('빈 이름은 추가 안 됨', boxes().length === before, boxes().length);
     const target = [...document.querySelectorAll('#checklist li')].find((li) => li.querySelector('span').textContent === '이어폰');
-    target.querySelector('.delete-button').click();
+    openMenu(target, 'delete');
     check('이어폰 삭제됨', !names().includes('이어폰'));
     add('약', '<b>태그</b>');
     check('입력한 HTML이 글자 그대로 보임', names().includes('<b>태그</b>') && !document.querySelector('#checklist b'));
@@ -41,13 +48,13 @@
     check('새로고침 후 해제 상태 유지', boxes().length > 0 && boxes().every((b) => !b.checked));
   } else if (phase === 'empty') {
     const emptyText = (category) => {
-      const h = [...document.querySelectorAll('#checklist h2')].find((x) => x.textContent === category);
+      const h = [...document.querySelectorAll('#checklist h2')].find((x) => headingText(x) === category);
       const p = h.parentElement.querySelector('.empty');
       return p ? p.textContent : null;
     };
     check('항목 있는 카테고리엔 안내 없음', emptyText('약') === null);
     for (const li of [...document.querySelectorAll('#checklist li')]) {
-      if (['상비약 (소화제·진통제)', '밴드', '복용 중인 약'].includes(li.querySelector('span').textContent)) li.querySelector('.delete-button').click();
+      if (['상비약 (소화제·진통제)', '밴드', '복용 중인 약'].includes(li.querySelector('span').textContent)) openMenu(li, 'delete');
     }
     check('약을 다 지우면 안내 표시', emptyText('약') === '아직 항목이 없어요', emptyText('약'));
     check('다른 카테고리엔 안내 없음', emptyText('서류') === null);

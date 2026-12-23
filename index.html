@@ -10,39 +10,54 @@
       font-family: system-ui, sans-serif;
       max-width: 480px;
       margin: 0 auto;
-      padding: 16px;
-      color: #3d2f22;
-      background: #fbf5ec;
+      padding: 16px 16px 120px;
+      color: #2b2118;
+      background: #f7f1e8;
     }
-    h1 { font-size: 1.5rem; margin: 4px 0 16px; color: #c2410c; }
-    h2 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0 0 6px; }
+    h1 { font-size: 1.4rem; margin: 0; color: #c2410c; }
+    h2 { display: flex; align-items: center; gap: 8px; font-size: 1.1rem; font-weight: 800; margin: 0 0 4px; }
     .icon { width: 22px; height: 22px; flex: none; color: #ea580c; }
     ul { list-style: none; padding: 0; margin: 0; }
-    li { display: flex; align-items: center; gap: 8px; padding: 7px 0; }
+    li { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 0; }
+    li + li { border-top: 1px solid #f3ebe0; }
     li label { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    li input:checked + span { text-decoration: line-through; color: #b8a690; }
-    input[type="checkbox"] { width: 20px; height: 20px; accent-color: #ea580c; }
+    li label > span { font-weight: 600; }
+    li input:checked + span { text-decoration: line-through; color: #b9a894; font-weight: 500; }
+    /* 휴대폰에서 누르기 쉽게 체크 칸을 키운다. 체크 표시는 앱 안에 그린 SVG(외부 파일 아님) */
+    input[type="checkbox"] {
+      appearance: none; width: 26px; height: 26px; margin: 0; border: 2px solid #d9c3a8; border-radius: 8px; background: #fff; cursor: pointer;
+    }
+    input[type="checkbox"]:checked {
+      border-color: #ea580c;
+      background: #ea580c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 18px no-repeat;
+    }
+    input:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #fdba74; outline-offset: 2px; }
     button { cursor: pointer; font: inherit; }
-    .category { margin-top: 16px; padding: 14px 16px; background: #fffdf9; border: 1px solid #f0e2cf; border-radius: 18px; }
+    .category { margin-top: 12px; padding: 14px 16px; background: #fff; border-radius: 20px; box-shadow: 0 1px 3px #0000000f, 0 4px 12px #0000000a; }
     .empty { margin: 4px 0; color: #b8a690; font-size: .9rem; }
-    .delete-button { border: none; background: none; color: #b45309; font-size: .85rem; padding: 6px 8px; }
-    .add-form { display: flex; gap: 6px; }
-    .add-form select, .add-form input { padding: 9px; border: 1px solid #e7d5bf; border-radius: 20px; background: #fffdf9; font: inherit; }
-    .add-form input { flex: 1; min-width: 0; }
-    .add-form button { padding: 9px 16px; border: none; border-radius: 20px; background: #ea580c; color: #fff; }
     .uncheck-all-button { margin-top: 18px; width: 100%; padding: 11px; border: 1px dashed #e0b98f; border-radius: 20px; background: transparent; color: #9a3412; }
     .message { padding: 8px 12px; border-radius: 12px; background: #fde8e8; color: #a11; }
+    .title-row { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+    .icon-button { width: 44px; height: 44px; display: grid; place-items: center; border: none; border-radius: 12px; background: transparent; color: #7a4a20; }
+    .icon-button .icon, .more-button .icon { color: inherit; }
     .progress-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    #progress-text { font-weight: 600; }
-    #filter-button { padding: 8px 12px; border: 1px solid #e0b98f; border-radius: 20px; background: #fffdf9; color: #9a3412; font-size: .9rem; }
-    progress { display: block; width: 100%; height: 10px; margin: 8px 0 18px; border: none; border-radius: 8px; overflow: hidden; background: #f0e2cf; accent-color: #ea580c; }
-    progress::-webkit-progress-bar { background: #f0e2cf; }
+    #progress-text { font-weight: 600; color: #7a6450; font-size: .9rem; }
+    #progress-text b { font-size: 1.7rem; font-weight: 800; color: #c2410c; margin-right: 2px; }
+    /* 남은 것만 보기: 켜짐/꺼짐이 한눈에 보이게 스위치 모양으로 그린다 */
+    #filter-button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: none; background: none; color: #7a4a20; font-size: .9rem; }
+    .switch { position: relative; width: 42px; height: 26px; border-radius: 13px; background: #e7d8c6; transition: background .15s; }
+    .switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: left .15s; }
+    #filter-button[aria-checked="true"] .switch { background: #ea580c; }
+    #filter-button[aria-checked="true"] .switch::after { left: 19px; }
+    progress { display: block; width: 100%; height: 12px; margin: 6px 0 12px; border: none; border-radius: 8px; overflow: hidden; background: #f1e4d3; accent-color: #ea580c; }
+    progress::-webkit-progress-bar { background: #f1e4d3; }
     progress::-webkit-progress-value { background: #ea580c; border-radius: 8px; }
-    .trip-row, .actions { display: flex; gap: 8px; margin-bottom: 16px; }
+    .trip-row, .actions { display: flex; gap: 8px; margin-bottom: 12px; }
     .trip-row select, .actions button { flex: 1; min-width: 0; }
     .trip-row select, .trip-row button, dialog button, #duration {
-      font: inherit; padding: 11px; border-radius: 16px; border: 1px solid #e7d5bf; background: #fffdf9; color: #793411;
+      font: inherit; padding: 11px; border-radius: 16px; border: 1px solid #e7d5bf; background: #fff; color: #793411;
     }
+    .trip-row select, .trip-row button { min-height: 48px; font-weight: 600; }
     button.primary { background: #c2410c; color: white; border-color: #c2410c; }
     dialog { width: min(440px, 94%); border: 0; padding: 0; background: #fbf5ec; color: inherit; border-radius: 22px; }
     dialog::backdrop { background: #39241180; }
@@ -65,17 +80,15 @@
     button:disabled { opacity: .55; cursor: default; }
     .reason { color: #975020; font-size: .8rem; }
     li label { min-width: 0; overflow-wrap: anywhere; }
-    li input, .reason, .delete-button { flex: none; }
-    #summary { font-size: .95rem; color: #89390e; }
-    .trip-tools { display: flex; gap: 8px; margin: -8px 0 16px; }
+    li input, .reason { flex: none; }
+    #summary { margin: 0 0 4px; font-size: .95rem; color: #89390e; }
     .trip-tools[hidden] { display: none; }
-    .trip-tools button { flex: 1; padding: 8px; border: 1px solid #e7d5bf; border-radius: 16px; background: #fffdf9; color: #793411; }
     button.danger { background: #b91c1c; color: #fff; border-color: #b91c1c; }
     #small-dialog-input, #small-dialog-textarea { display: block; width: 100%; margin-bottom: 12px; padding: 10px; border: 1px solid #e7d5bf; border-radius: 12px; background: #fffdf9; font: inherit; }
     #small-dialog-textarea { height: 40vh; resize: vertical; }
     #small-dialog-input[hidden], #small-dialog-textarea[hidden] { display: none; }
     #small-dialog-hint { min-height: 1.4em; margin: 0 0 8px; color: #b91c1c; font-size: .9rem; }
-    .edit-button, .edit-save, .edit-cancel { flex: none; border: none; background: none; color: #793411; font-size: .85rem; padding: 6px 4px; }
+    .edit-save, .edit-cancel { flex: none; border: none; background: none; color: #793411; font-size: .85rem; padding: 6px 4px; }
     .edit-input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #e0b98f; border-radius: 12px; background: #fff; font: inherit; }
     .bottom-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
     .bottom-actions .uncheck-all-button { flex: 1 1 auto; width: auto; margin-top: 0; padding: 11px 6px; font-size: .9rem; white-space: nowrap; }
@@ -85,15 +98,51 @@
     .leave-check .uncheck-all-button { margin-top: 8px; padding: 8px; }
     .backup-note { margin: 0; color: #80452a; font-size: .9rem; }
     .backup .bottom-actions { margin-top: 10px; }
-    .when-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 16px; }
-    .when-filter button { padding: 5px 9px; border: 1px solid #e0b98f; border-radius: 16px; background: #fffdf9; color: #9a3412; font-size: .8rem; }
-    .when-filter [aria-pressed="true"] { background: #ffead6; border-color: #c2410c; font-weight: bold; }
-    #checklist li label { flex-wrap: wrap; row-gap: 2px; }
+    /* 거르기 버튼은 한 줄로 두고, 넘치면 옆으로 밀어서 본다 */
+    .when-filter { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 2px 4px; }
+    .when-filter button { flex: none; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid #eadccb; border-radius: 20px; background: #fff; color: #5b3414; font-size: .85rem; font-weight: 600; }
+    .when-filter button[data-when]::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
+    .when-filter [aria-pressed="true"] { background: #2b2118; border-color: #2b2118; color: #fff; }
+    /* 챙길 때 색: 색만으로 구분하지 않게 글자도 같이 쓴다 */
+    [data-when="미리"] { --dot: #22c55e; }
+    [data-when="전날 밤"] { --dot: #6366f1; }
+    [data-when="당일 아침"] { --dot: #f97316; }
+    .when[data-when="미리"] { background: #dcfce7; color: #166534; }
+    .when[data-when="전날 밤"] { background: #e0e7ff; color: #3730a3; }
+    .when[data-when="당일 아침"] { background: #ffedd5; color: #9a3412; }
+    #checklist h2 .count { margin-left: auto; font-size: .8rem; font-weight: 600; color: #a08a74; }
+    #checklist li label { flex-wrap: wrap; row-gap: 3px; }
     #checklist li label > span { flex: 1 1 0; }
-    .item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; margin-left: 30px; }
-    .when { flex: none; padding: 1px 6px; border-radius: 8px; background: #f6ead9; color: #793411; font-size: .75rem; }
-    .add-form { flex-wrap: wrap; }
-    .add-form input { flex-basis: 140px; }
+    .item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; margin-left: 36px; }
+    .when { flex: none; padding: 2px 8px; border-radius: 8px; font-size: .72rem; font-weight: 700; }
+    .more-button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: none; border-radius: 12px; background: none; color: #b0a08e; }
+    .more-button .icon { width: 20px; height: 20px; }
+    /* 아래에서 올라오는 창(메뉴, ⋯ 메뉴, 물건 추가) */
+    dialog.sheet { width: min(100%, 480px); max-width: 100%; max-height: 90vh; margin: auto auto 0; padding: 10px 18px 18px; background: #fff; border-radius: 24px 24px 0 0; overflow-y: auto; }
+    .sheet-grab { width: 40px; height: 5px; border-radius: 3px; background: #ddd; margin: 0 auto 12px; }
+    .sheet h2 { margin: 0 0 8px; overflow-wrap: anywhere; }
+    dialog .menu-item { display: block; width: 100%; min-height: 54px; padding: 0 4px; border: none; border-top: 1px solid #f1ebe3; border-radius: 0; background: none; color: #2b2118; font-weight: 600; text-align: left; }
+    dialog .danger-text { color: #b91c1c; }
+    dialog .sheet-close { display: block; width: 100%; min-height: 48px; margin-top: 10px; }
+    .add-form { display: flex; flex-direction: column; gap: 6px; }
+    .add-form input[type="text"] { min-height: 50px; padding: 0 14px; border: 2px solid #e7d5bf; border-radius: 14px; background: #fff; font: inherit; font-size: 1rem; }
+    .add-form input[type="text"]:focus { border-color: #ea580c; outline: none; }
+    .add-form fieldset { margin: 6px 0 0; padding: 0; border: none; }
+    .add-form legend { margin-bottom: 6px; padding: 0; font-size: .8rem; font-weight: 700; color: #8a7a6a; }
+    .option-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    /* 라디오 동그라미는 숨기고 글자 버튼 모양으로 보인다. 키보드 선택(방향키)은 라디오 그대로 된다 */
+    .option input { position: absolute; opacity: 0; pointer-events: none; }
+    .option span { display: flex; align-items: center; min-height: 42px; padding: 0 14px; border: 1px solid #e6d8c6; border-radius: 21px; font-size: .9rem; font-weight: 600; color: #5b3414; cursor: pointer; }
+    .option input:checked + span { background: #2b2118; border-color: #2b2118; color: #fff; }
+    .option input:focus-visible + span { outline: 3px solid #fdba74; outline-offset: 2px; }
+    #add-status { margin: 4px 0 0; }
+    .big-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; border: none; border-radius: 18px; font-weight: 700; font-size: 1rem; }
+    button.big-button.primary { color: #fff; }
+    .big-button .icon { color: inherit; }
+    /* 엄지가 닿는 화면 아래 고정 줄. 마지막 내용이 가리지 않게 body 아래 여백을 120px 둔다 */
+    .bottom-bar { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, 480px); padding: 0 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(#f7f1e800, #f7f1e8 35%); }
+    .bottom-bar .copy-status { margin: 0 0 6px; }
+    #add-open { box-shadow: 0 4px 12px #c2410c55; }
     /* 수정 중인 줄이 좁으면 챙길 때 선택과 버튼을 아래 줄로 내려 이름 입력칸을 넓게 둔다 */
     #checklist li { flex-wrap: wrap; }
     #checklist .edit-input { flex-basis: 140px; }
@@ -101,19 +150,61 @@
   </style>
 </head>
 <body>
-  <h1>여행 체크리스트</h1>
+  <div class="title-row">
+    <h1>여행 체크리스트</h1>
+    <button id="menu-button" class="icon-button" type="button" aria-label="메뉴" aria-haspopup="dialog">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
 
   <p id="message" class="message" hidden></p>
   <div class="trip-row">
     <select id="trips" aria-label="여행 목록"><option value="">기존 체크리스트</option></select>
     <button class="primary" id="new-trip" type="button">새 여행 만들기</button>
   </div>
-  <div id="trip-tools" class="trip-tools" hidden>
-    <button id="rename-trip" type="button">이름 바꾸기</button>
-    <button id="delete-trip" type="button">여행 삭제</button>
-  </div>
   <p id="summary" hidden></p>
-  <dialog aria-labelledby="question">
+  <!-- 오른쪽 위 메뉴. 자주 쓰지 않는 기능을 모아 첫 화면을 짧게 한다 -->
+  <dialog id="menu-dialog" class="sheet" aria-labelledby="menu-title">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <h2 id="menu-title">메뉴</h2>
+    <button id="uncheck-all-button" class="menu-item" type="button">체크 모두 해제</button>
+    <button id="copy-button" class="menu-item" type="button">목록 복사</button>
+    <button id="share-button" class="menu-item" type="button">공유 링크</button>
+    <div id="trip-tools" class="trip-tools" hidden>
+      <button id="rename-trip" class="menu-item" type="button">여행 이름 바꾸기</button>
+      <button id="delete-trip" class="menu-item danger-text" type="button">여행 삭제</button>
+    </div>
+    <!-- 열자마자 Enter를 눌러도 체크 모두 해제 같은 동작이 실행되지 않게 닫기에 먼저 포커스를 둔다 -->
+    <button class="sheet-close" type="button" autofocus>닫기</button>
+  </dialog>
+  <!-- 항목 줄 끝 ⋯ 버튼의 메뉴 -->
+  <dialog id="item-dialog" class="sheet" aria-labelledby="item-dialog-title">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <h2 id="item-dialog-title"></h2>
+    <button id="item-edit" class="menu-item" type="button">이름·챙길 때 고치기</button>
+    <button id="item-delete" class="menu-item danger-text" type="button">삭제</button>
+    <button class="sheet-close" type="button" autofocus>닫기</button>
+  </dialog>
+  <!-- 물건 추가 창. 여러 개를 이어서 넣을 수 있게 추가한 뒤에도 닫지 않는다 -->
+  <dialog id="add-dialog" class="sheet" aria-labelledby="add-dialog-title">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <h2 id="add-dialog-title">물건 추가</h2>
+    <form id="add-form" class="add-form">
+      <input id="name-input" type="text" placeholder="챙길 물건" aria-label="챙길 물건">
+      <fieldset>
+        <legend>카테고리</legend>
+        <div id="category-options" class="option-group"></div>
+      </fieldset>
+      <fieldset>
+        <legend>챙길 때</legend>
+        <div id="when-options" class="option-group"></div>
+      </fieldset>
+      <p id="add-status" class="copy-status" role="status"></p>
+      <button type="submit" class="primary big-button">추가</button>
+    </form>
+    <button class="sheet-close" type="button">닫기</button>
+  </dialog>
+  <dialog id="wizard-dialog" aria-labelledby="question">
     <svg class="scene" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 360 150" width="100%"><rect width="360" height="150" fill="#ffdfac"/><circle cx="257" cy="65" r="39" fill="#ff7844"/><path fill="#478b81" d="M0 96Q60 26 103 70T220 97L360 68V150H0"/><path fill="#64c5c2" d="M0 94H360V150H0"/><path fill="#fff2d1" d="M0 108Q194 105 250 150H0"/><path stroke="white" stroke-width="2" d="M228 102h47m-37 6h45m-33 7h16M143 31q8-8 16 0 9-10 17-3m-55 15q6-5 11 0 6-7 13-2" fill="none"/><g transform="translate(75 62) rotate(-14)"><path stroke="#643b30" stroke-width="4" d="M0 0v64"/><path fill="#f9542e" d="M-54 13A57 57 0 0 1 54 13Z"/><path fill="#fff9df" d="M-30 13Q-26-16 0-26Q-9-10-6 13M36 13Q29-19 0-26Q12-15 14 13"/></g><path d="M312 91V49L286 88H323L316 69V87H312M284 94H330L322 101H293Z" fill="white"/></svg>
     <div class="wizard">
       <strong id="step"></strong>
@@ -143,28 +234,26 @@
     </div>
   </dialog>
 
-  <div class="progress-row">
-    <span id="progress-text" role="status"></span>
-    <button id="filter-button" type="button" aria-controls="checklist">남은 것만 보기</button>
-  </div>
-  <progress id="progress-bar" aria-label="준비 진행률" value="0"></progress>
-  <div id="when-filter" class="when-filter" role="group" aria-label="챙길 때로 거르기"></div>
-
-  <form id="add-form" class="add-form">
-    <select id="category-select" aria-label="카테고리"></select>
-    <select id="when-select" aria-label="챙길 때"></select>
-    <input id="name-input" type="text" placeholder="챙길 물건" aria-label="챙길 물건">
-    <button type="submit">추가</button>
-  </form>
+  <section class="category progress-card">
+    <div class="progress-row">
+      <span id="progress-text" role="status"></span>
+      <button id="filter-button" type="button" role="switch" aria-checked="false" aria-controls="checklist">
+        남은 것만<span class="switch" aria-hidden="true"></span>
+      </button>
+    </div>
+    <progress id="progress-bar" aria-label="준비 진행률" value="0"></progress>
+    <div id="when-filter" class="when-filter" role="group" aria-label="챙길 때로 거르기"></div>
+  </section>
 
   <div id="checklist"></div>
 
-  <div class="bottom-actions">
-    <button id="uncheck-all-button" class="uncheck-all-button" type="button">체크 모두 해제</button>
-    <button id="copy-button" class="uncheck-all-button" type="button">목록 복사</button>
-    <button id="share-button" class="uncheck-all-button" type="button">공유 링크</button>
+  <!-- 엄지가 닿는 화면 아래에 고정. 복사 안내도 메뉴가 닫힌 뒤 보이도록 여기 둔다 -->
+  <div class="bottom-bar">
+    <p id="copy-status" class="copy-status" role="status"></p>
+    <button id="add-open" class="primary big-button" type="button" aria-haspopup="dialog">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>물건 추가
+    </button>
   </div>
-  <p id="copy-status" class="copy-status" role="status"></p>
 
   <div id="leave-checks"></div>
 
@@ -226,7 +315,6 @@
 
     const messageElement = document.getElementById('message');
     const checklistElement = document.getElementById('checklist');
-    const categorySelect = document.getElementById('category-select');
     const nameInput = document.getElementById('name-input');
     const progressText = document.getElementById('progress-text');
     const progressBar = document.getElementById('progress-bar');
@@ -273,7 +361,7 @@
 
     const tripSelect = document.getElementById('trips');
     const summary = document.getElementById('summary');
-    const dialog = document.querySelector('dialog');
+    const dialog = document.getElementById('wizard-dialog');
     const choices = document.getElementById('choices');
     const duration = document.getElementById('duration');
     const nextButton = document.getElementById('next');
@@ -518,9 +606,13 @@
     function updateProgress() {
       const completedCount = items.filter((item) => item.checked).length;
       const percent = items.length ? Math.round(completedCount * 100 / items.length) : 0;
-      progressText.textContent = items.length
-        ? `${completedCount}/${items.length}개 완료 (${percent}%)`
-        : '항목을 추가해 주세요';
+      // 개수만 크게 보이게 <b>로 감싼다. 글자 전체(목록 복사에도 쓰임)는 "5/24개 완료 (21%)" 그대로다
+      progressText.textContent = items.length ? `개 완료 (${percent}%)` : '항목을 추가해 주세요';
+      if (items.length) {
+        const count = document.createElement('b');
+        count.textContent = `${completedCount}/${items.length}`;
+        progressText.prepend(count);
+      }
       progressBar.max = items.length || 1;
       progressBar.value = completedCount;
     }
@@ -575,6 +667,7 @@
         } else {
           updateProgress();
           updateWhenButtons();
+          updateCategoryCounts();
         }
       });
       const nameSpan = document.createElement('span');
@@ -582,23 +675,15 @@
       nameSpan.textContent = item.name;
       label.append(checkbox, nameSpan);
 
-      const deleteButton = document.createElement('button');
-      deleteButton.type = 'button';
-      deleteButton.className = 'delete-button';
-      deleteButton.textContent = '삭제';
-      deleteButton.setAttribute('aria-label', item.name + ' 삭제');
-      deleteButton.addEventListener('click', () => {
-        items.splice(items.indexOf(item), 1);
-        saveItems();
-        render();
-      });
-
-      const editButton = document.createElement('button');
-      editButton.type = 'button';
-      editButton.className = 'edit-button';
-      editButton.textContent = '수정';
-      editButton.setAttribute('aria-label', item.name + ' 이름 수정');
-      editButton.addEventListener('click', () => startEdit(li, item));
+      // 고치기·삭제는 ⋯ 메뉴로 모은다. 휴대폰에서 작은 글자 버튼 두 개를 잘못 누르지 않게 하려는 것
+      const moreButton = document.createElement('button');
+      moreButton.type = 'button';
+      moreButton.className = 'more-button';
+      moreButton.setAttribute('aria-label', item.name + ' 메뉴');
+      moreButton.setAttribute('aria-haspopup', 'dialog');
+      // 고정된 아이콘이라 innerHTML로 넣어도 된다
+      moreButton.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+      moreButton.addEventListener('click', () => openItemMenu(li, item));
 
       li.dataset.id = item.id;
       // 챙길 때와 추천 이유는 이름 아래 줄에 둔다. 한 줄에 다 두면 좁은 화면에서 이름이 서너 줄로 꺾인다
@@ -608,6 +693,7 @@
       if (!whenFilter) {
         const when = document.createElement('small');
         when.className = 'when';
+        when.dataset.when = whenOf(item);
         when.textContent = whenOf(item);
         meta.append(when);
       }
@@ -618,9 +704,33 @@
         meta.append(reason);
       }
       if (meta.childElementCount) label.append(meta);
-      li.append(label, editButton, deleteButton);
+      li.append(label, moreButton);
       return li;
     }
+
+    const itemDialog = document.getElementById('item-dialog');
+    let itemMenuTarget = null;
+    function openItemMenu(li, item) {
+      itemMenuTarget = { li, item };
+      document.getElementById('item-dialog-title').textContent = item.name;
+      itemDialog.showModal();
+    }
+    document.getElementById('item-edit').addEventListener('click', () => {
+      itemDialog.close();
+      startEdit(itemMenuTarget.li, itemMenuTarget.item);
+    });
+    document.getElementById('item-delete').addEventListener('click', () => {
+      const { li, item } = itemMenuTarget;
+      const buttons = [...checklistElement.querySelectorAll('.more-button')];
+      const index = buttons.indexOf(li.querySelector('.more-button'));
+      itemDialog.close();
+      items.splice(items.indexOf(item), 1);
+      saveItems();
+      render();
+      // 지운 줄의 버튼이 사라져 키보드 위치가 맨 위로 튀지 않게, 그 자리에 온 줄(없으면 윗줄)의 ⋯로 옮긴다
+      const after = [...checklistElement.querySelectorAll('.more-button')];
+      (after[index] || after[index - 1] || document.getElementById('add-open')).focus();
+    });
 
     // 항목 이름 고치기: 그 줄을 입력칸으로 바꾼다. Enter는 저장, Esc는 취소
     function startEdit(li, item) {
@@ -646,10 +756,10 @@
       cancelButton.className = 'edit-cancel';
       cancelButton.textContent = '취소';
 
-      // 다시 그린 뒤에도 키보드 위치가 맨 위로 튀지 않게 그 항목의 수정 버튼으로 돌려놓는다
+      // 다시 그린 뒤에도 키보드 위치가 맨 위로 튀지 않게 그 항목의 ⋯ 버튼으로 돌려놓는다
       const finish = () => {
         render();
-        const button = checklistElement.querySelector(`[data-id="${item.id}"] .edit-button`);
+        const button = checklistElement.querySelector(`[data-id="${item.id}"] .more-button`);
         if (button) button.focus();
       };
       const save = () => {
@@ -690,11 +800,14 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.setAttribute('aria-controls', 'checklist');
+      if (when) button.dataset.when = when;
       button.addEventListener('click', () => {
         whenFilter = when;
-        // 거른 채로 추가한 물건이 바로 화면에서 사라지지 않게 추가 칸의 챙길 때도 맞춘다
-        if (when) document.getElementById('when-select').value = when;
+        // 거른 채로 추가한 물건이 바로 화면에서 사라지지 않게 추가 창의 챙길 때도 맞춘다
+        if (when) addForm.elements.when.value = when;
         render();
+        // 좁은 화면에서 옆으로 밀려 있던 버튼을 누르면, 눌린 상태가 보이게 그 버튼까지 옆으로 굴린다
+        button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       });
       whenFilterElement.append(button);
       return button;
@@ -717,7 +830,7 @@
       summary.textContent = trip ? trip.title : '';
       updateProgress();
       updateWhenButtons();
-      filterButton.textContent = showRemainingOnly ? '전체 보기' : '남은 것만 보기';
+      filterButton.setAttribute('aria-checked', showRemainingOnly);
       const { whenItems, visibleItems } = filterItems();
       checklistElement.replaceChildren();
       if (whenFilter && whenItems.length === 0) {
@@ -741,6 +854,10 @@
         heading.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
           + CATEGORY_ICONS[category] + '</svg>';
         heading.append(category);
+        const count = document.createElement('span');
+        count.className = 'count';
+        heading.append(count);
+        section.dataset.category = category;
         section.append(heading);
 
         if (categoryItems.length === 0) {
@@ -758,35 +875,84 @@
         }
         checklistElement.append(section);
       }
+      updateCategoryCounts();
     }
 
-    for (const category of CATEGORIES) {
-      const option = document.createElement('option');
-      option.value = category;
-      option.textContent = category;
-      categorySelect.append(option);
+    // 카테고리 제목 옆 "챙긴 개수/전체". 챙길 때로 거르는 중이면 그 시점 물건만 센다
+    function updateCategoryCounts() {
+      const { whenItems } = filterItems();
+      for (const count of checklistElement.querySelectorAll('h2 .count')) {
+        const list = whenItems.filter((item) => item.category === count.closest('section').dataset.category);
+        count.textContent = list.length ? `${list.filter((item) => item.checked).length}/${list.length}` : '';
+      }
     }
-    const whenSelect = document.getElementById('when-select');
-    for (const when of WHENS) whenSelect.add(new Option(when, when));
+
+    // 카테고리·챙길 때는 작은 선택 상자 대신 큰 버튼(라디오)으로 고른다. 휴대폰에서 누르기 쉽게 하려는 것
+    const addForm = document.getElementById('add-form');
+    function fillOptions(container, name, values) {
+      values.forEach((value, index) => {
+        const label = document.createElement('label');
+        label.className = 'option';
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = name;
+        radio.value = value;
+        radio.checked = index === 0;
+        const text = document.createElement('span');
+        text.textContent = value;
+        label.append(radio, text);
+        container.append(label);
+      });
+    }
+    fillOptions(document.getElementById('category-options'), 'category', CATEGORIES);
+    fillOptions(document.getElementById('when-options'), 'when', WHENS);
 
     filterButton.addEventListener('click', () => {
       showRemainingOnly = !showRemainingOnly;
       render();
     });
 
-    document.getElementById('add-form').addEventListener('submit', (event) => {
+    const addDialog = document.getElementById('add-dialog');
+    const addStatus = document.getElementById('add-status');
+    document.getElementById('add-open').addEventListener('click', () => {
+      addStatus.textContent = '';
+      addDialog.showModal();
+      nameInput.focus();
+    });
+
+    addForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const name = nameInput.value.trim();
       if (name === '') {
         nameInput.focus();
         return;
       }
-      items.push({ id: createId(), category: categorySelect.value, name, checked: false, when: whenSelect.value });
+      const category = addForm.elements.category.value;
+      items.push({ id: createId(), category, name, checked: false, when: addForm.elements.when.value });
       saveItems();
       render();
+      // 창 뒤의 목록은 가려져 있으므로, 들어갔다는 것을 창 안에서 알려 준다
+      addStatus.textContent = `${category}에 추가했어요: ${name}`;
       nameInput.value = '';
       nameInput.focus();
     });
+
+    // 아래에서 올라오는 창 공통: [닫기]나 창 바깥(어두운 곳)을 누르면 닫는다
+    for (const sheet of document.querySelectorAll('dialog.sheet')) {
+      sheet.addEventListener('click', (event) => {
+        const rect = sheet.getBoundingClientRect();
+        const outside = event.target === sheet && (event.clientY < rect.top || event.clientY > rect.bottom
+          || event.clientX < rect.left || event.clientX > rect.right);
+        if (outside || event.target.closest('.sheet-close')) sheet.close();
+      });
+    }
+
+    const menuDialog = document.getElementById('menu-dialog');
+    document.getElementById('menu-button').addEventListener('click', () => menuDialog.showModal());
+    // 메뉴 항목을 누르면 먼저 메뉴를 닫는다. 이름 바꾸기·복사 실패 창처럼 다른 창이 메뉴 위에 겹치지 않게 하려는 것
+    menuDialog.addEventListener('click', (event) => {
+      if (event.target.closest('.menu-item')) menuDialog.close();
+    }, true);
 
     document.getElementById('uncheck-all-button').addEventListener('click', () => {
       for (const item of items) item.checked = false;

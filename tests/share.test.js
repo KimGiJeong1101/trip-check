@@ -16,9 +16,14 @@
     }
   };
   const add = (category, name) => {
-    $('#category-select').value = category;
+    $(`#category-options input[value="${category}"]`).click();
     $('#name-input').value = name;
     $('#add-form button[type=submit]').click();
+  };
+  // 줄 끝 ⋯ 메뉴를 열고 고치기(edit)나 삭제(delete)를 누른다
+  const openMenu = (li, action) => {
+    li.querySelector('.more-button').click();
+    $('#item-' + action).click();
   };
   const dialogOpen = () => $('#small-dialog').open;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -46,7 +51,7 @@
       check('한글·이모지·태그 글자 유지', shared.items.some((e) => e[1] === '<b>태그</b> 이모지😀'));
       check('링크 길이', copied.length < 3000, copied.length + '자');
       pickTrip(0);
-      for (const button of [...document.querySelectorAll('#checklist .delete-button')]) button.click();
+      for (const li of [...document.querySelectorAll('#checklist li')]) openMenu(li, 'delete');
       const before = copyCount;
       $('#share-button').click();
       await sleep(50);
