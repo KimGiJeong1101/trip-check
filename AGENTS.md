@@ -23,6 +23,11 @@ Claude와 Codex가 번갈아 작업한다. 규칙은 이 파일에만 쓰고, `C
 - PC 파일(`file:`)로 열었을 때는 `SHARE_BASE_URL`(GitHub Pages 주소 `https://kimgijeong1101.github.io/trip-check/`)로 링크를 만든다. 이 주소는 저장소를 공개하고 Pages를 켜야 열린다.
 - 형식을 바꾸면 `v`를 올리고, 받는 쪽이 예전 `v`도 읽을지 정한다. 이미 보낸 링크가 깨지지 않게 하기 위함이다.
 
+## 백업 파일
+- 모양: `{ app: 'trip-check', version: 1, savedAt: 'YYYY-MM-DD', data: { 'trip-check:v1': 문자열|null, 'trip-check:v2': 문자열|null, 'trip-check:leave:v1': 문자열|null } }`. `data`에는 localStorage 값을 손대지 않고 문자열 그대로 담는다(깨진 값도 그대로 담아 복구할 여지를 남긴다).
+- 불러오기는 지금 저장값을 통째로 백업으로 바꾸고 페이지를 새로 불러온다. 도중에 저장이 실패하면 원래 값으로 되돌린다.
+- 저장 키를 새로 만들면 `index.html`의 `BACKUP_KEYS`에도 넣는다. 빠뜨리면 그 데이터는 백업되지 않는다. 형식을 바꾸면 `version`을 올리고 예전 파일을 읽을지 정한다.
+
 ## git
 - GitHub 저장소(`KimGiJeong1101/trip-check`, 브랜치 `main`)로 관리한다.
 - 커밋·push는 사용자가 요청할 때만 한다. 커밋은 기능 하나당 하나로 나눈다.

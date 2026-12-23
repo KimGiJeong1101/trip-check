@@ -83,6 +83,8 @@
     .leave-check summary { cursor: pointer; font-size: 1.05rem; font-weight: 700; }
     .leave-check ul { margin-top: 8px; }
     .leave-check .uncheck-all-button { margin-top: 8px; padding: 8px; }
+    .backup-note { margin: 0; color: #80452a; font-size: .9rem; }
+    .backup .bottom-actions { margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -150,6 +152,17 @@
   <p id="copy-status" class="copy-status" role="status"></p>
 
   <div id="leave-checks"></div>
+
+  <section class="category backup">
+    <h2>백업</h2>
+    <p class="backup-note">브라우저 데이터를 지우면 목록이 사라져요. 가끔 파일로 저장해 두세요.</p>
+    <div class="bottom-actions">
+      <button id="export-button" class="uncheck-all-button" type="button">백업 파일 저장</button>
+      <button id="import-button" class="uncheck-all-button" type="button">백업 불러오기</button>
+    </div>
+    <p id="backup-status" class="copy-status" role="status"></p>
+    <input id="import-input" type="file" accept=".json,application/json" hidden>
+  </section>
 
   <script>
     // 저장 키별 형식은 AGENTS.md "데이터" 절 참고. 형식을 바꾸면 키의 버전을 올린다
@@ -877,6 +890,100 @@
         container.append(details);
       }
     }
+
+    // 백업: 저장 공간의 값을 손대지 않고 그대로 파일에 담는다. 깨진 저장값도 그대로 담아 나중에 복구할 여지를 남긴다
+    // 파일 형식은 AGENTS.md "백업 파일" 절 참고
+    const BACKUP_KEYS = [STORAGE_KEY, TRIPS_KEY, LEAVE_KEY];
+    const backupStatus = document.getElementById('backup-status');
+    const importInput = document.getElementById('import-input');
+
+    function todayText() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    document.getElementById('export-button').addEventListener('click', () => {
+      const data = {};
+      for (const key of BACKUP_KEYS) data[key] = localStorage.getItem(key);
+      const backup = { app: 'trip-check', version: 1, savedAt: todayText(), data };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `trip-check-backup-${backup.savedAt}.json`;
+      link.click();
+      // 바로 해제하면 다운로드가 시작되기 전에 끊기는 브라우저가 있어 잠시 뒤에 해제한다
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      backupStatus.textContent = '백업 파일을 내려받았어요. 다운로드 폴더를 확인해 주세요.';
+    });
+
+    // 이 앱에서 저장한 파일이 아니면 예외를 던진다
+    function parseBackup(text) {
+      const backup = JSON.parse(text);
+      const valid = backup && backup.app === 'trip-check' && backup.version === 1
+        && typeof backup.savedAt === 'string' && backup.data && typeof backup.data === 'object'
+        && BACKUP_KEYS.every((key) => key in backup.data
+          && (backup.data[key] === null || typeof backup.data[key] === 'string'));
+      if (!valid) throw new Error('백업 파일 형식이 아님');
+      return backup;
+    }
+
+    function writeStorage(key, value) {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    }
+
+    function restoreBackup(data) {
+      const previous = {};
+      for (const key of BACKUP_KEYS) previous[key] = localStorage.getItem(key);
+      try {
+        for (const key of BACKUP_KEYS) writeStorage(key, data[key]);
+      } catch (error) {
+        // 반쯤 바뀐 상태로 남지 않게 원래 값으로 되돌린다
+        let restored = true;
+        for (const key of BACKUP_KEYS) {
+          try {
+            writeStorage(key, previous[key]);
+          } catch (restoreError) {
+            restored = false;
+          }
+        }
+        backupStatus.textContent = restored
+          ? '백업을 불러오지 못했어요(저장 공간 부족 등). 지금 목록은 그대로예요.'
+          : '백업을 불러오지 못했고 원래 목록으로도 되돌리지 못했어요. 새로고침하기 전에 백업 파일을 다시 불러와 주세요.';
+        return;
+      }
+      // 화면의 모든 목록을 새 저장값으로 다시 읽도록 페이지를 새로 불러온다
+      location.reload();
+    }
+
+    document.getElementById('import-button').addEventListener('click', () => importInput.click());
+
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files[0];
+      // 같은 파일을 다시 골라도 change가 일어나게 비워 둔다
+      importInput.value = '';
+      if (!file) return;
+      let backup;
+      try {
+        backup = parseBackup(await file.text());
+      } catch (error) {
+        backupStatus.textContent = '백업 파일을 읽지 못했어요. 여행 체크리스트에서 저장한 파일인지 확인해 주세요.';
+        return;
+      }
+      let tripText = '';
+      try {
+        tripText = `, 여행 ${JSON.parse(backup.data[TRIPS_KEY]).trips.length}개`;
+      } catch (error) {
+        // 여행 개수는 안내용이라 못 세면 빼고 보여준다
+      }
+      openSmallDialog({
+        title: '백업 불러오기',
+        text: `지금 목록을 모두 지우고 백업 파일(${backup.savedAt} 저장${tripText})로 바꿀까요? 되돌릴 수 없어요. 지금 목록이 필요하면 먼저 [백업 파일 저장]을 눌러 두세요.`,
+        okLabel: '바꾸기',
+        danger: true,
+        onOk: () => restoreBackup(backup.data),
+      });
+    });
 
     renderLeaveChecks();
     render();

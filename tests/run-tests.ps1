@@ -78,6 +78,13 @@ $steps = @(
     @{ Test = 'share.test.js';    Query = 'phase=receive-bad';     Profile = 'bad-garbage';    Hash = 'share=%%%' }
     @{ Test = 'share.test.js';    Query = 'phase=receive-v2corrupt'; Profile = 'v2-corrupt';   Pre = 'v2'; Hash = "share=$validShare" }
     @{ Test = 'share.test.js';    Query = "phase=hashchange&payload=$validShare"; Profile = 'hashchange' }
+    @{ Test = 'backup.test.js';   Query = 'phase=export';          Profile = 'export' }
+    @{ Test = 'backup.test.js';   Query = 'phase=export-corrupt';  Profile = 'export-corrupt'; Pre = 'v1' }
+    @{ Test = 'backup.test.js';   Query = 'phase=import';          Profile = 'import' }
+    @{ Test = 'backup.test.js';   Query = 'phase=import2';         Profile = 'import' }
+    @{ Test = 'backup.test.js';   Query = 'phase=import-cancel';   Profile = 'import-cancel' }
+    @{ Test = 'backup.test.js';   Query = 'phase=import-bad';      Profile = 'import-bad' }
+    @{ Test = 'backup.test.js';   Query = 'phase=import-fail';     Profile = 'import-fail' }
 )
 
 $work = Join-Path $env:TEMP ("trip-check-tests-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
