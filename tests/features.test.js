@@ -177,6 +177,75 @@
       makeTrip(['해외', '봄', '당일', ['관광']]);
       const trip = trips.find((t) => t.id === $('#trips').value);
       check('처음 추가한 여행을 지워도 다음 여행으로 넘어감', trip.items.some((item) => item.name === '렌즈 세척액' && item.reason === '내가 추가'), trip.items.filter((i) => i.reason === '내가 추가').map((i) => i.name).join());
+    } else if (phase === 'when') {
+      const whenOfRow = (name) => rowOf(name).querySelector('.when').textContent;
+      const whenButton = (label) => [...document.querySelectorAll('#when-filter button')].find((b) => b.textContent.startsWith(label));
+      const buttonTexts = () => [...document.querySelectorAll('#when-filter button')].map((b) => b.textContent).join(' / ');
+      check('기본 물건의 챙길 때 표시', whenOfRow('칫솔·치약') === '당일 아침' && whenOfRow('신분증·여권') === '전날 밤' && whenOfRow('속옷') === '미리');
+      check('거르는 버튼과 개수', buttonTexts() === '전체 / 미리 0/6 / 전날 밤 0/4 / 당일 아침 0/6', buttonTexts());
+      check('처음엔 전체가 눌림', whenButton('전체').getAttribute('aria-pressed') === 'true');
+      whenButton('당일 아침').click();
+      const morning = ['휴대폰 충전기', '보조배터리', '칫솔·치약', '세안제', '화장품', '복용 중인 약'];
+      check('당일 아침만 보기', names().join() === morning.join(), names().join());
+      check('누른 버튼 표시', whenButton('당일 아침').getAttribute('aria-pressed') === 'true' && whenButton('전체').getAttribute('aria-pressed') === 'false');
+      check('거르면 추가 칸 챙길 때도 맞춤', $('#when-select').value === '당일 아침');
+      check('거르는 중엔 줄마다 시점 표시 안 함', !document.querySelector('#checklist .when'));
+      const headings = () => [...document.querySelectorAll('#checklist h2')].map((h) => h.textContent).join();
+      check('거르는 중엔 그 시점 물건 없는 카테고리 숨김', headings() === '전자기기,세면도구,약', headings());
+      rowOf('칫솔·치약').querySelector('input[type=checkbox]').click();
+      check('체크하면 버튼 개수 갱신', whenButton('당일 아침').textContent === '당일 아침 1/6', whenButton('당일 아침').textContent);
+      check('전체 진행률은 그대로 전체 기준', $('#progress-text').textContent === '1/16개 완료 (6%)', $('#progress-text').textContent);
+      $('#filter-button').click();
+      check('남은 것만 보기와 같이 쓰기', names().join() === morning.filter((n) => n !== '칫솔·치약').join(), names().join());
+      let copied = null;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copied = t; } } });
+      $('#copy-button').click();
+      await sleep(50);
+      check('복사 글에 거른 시점 표시', copied.includes('(당일 아침만)\n(남은 것만)') && copied.includes('[ ] 세안제') && !copied.includes('칫솔') && !copied.includes('신분증'), copied.replace(/\n/g, ' | '));
+      $('#filter-button').click();
+      $('#category-select').value = '세면도구';
+      $('#name-input').value = '면도기';
+      $('#add-form button[type=submit]').click();
+      check('거른 채로 추가하면 바로 보임', names().includes('면도기'));
+      rowOf('화장품').querySelector('.edit-button').click();
+      check('수정 칸에 챙길 때 선택', $('#checklist .edit-when') && $('#checklist .edit-when').value === '당일 아침');
+      $('#checklist .edit-when').value = '미리';
+      key($('#checklist .edit-input'), 'Enter');
+      check('챙길 때를 바꾸면 그 보기에서 빠짐', !names().includes('화장품'));
+      rowOf('휴대폰 충전기').querySelector('.edit-button').click();
+      $('#checklist .edit-input').value = '휴대폰 충전기 (C타입)';
+      key($('#checklist .edit-input'), 'Enter');
+      check('이름만 바꾸면 챙길 때 유지(당일 아침 보기에 남음)', names().includes('휴대폰 충전기 (C타입)'));
+      whenButton('전날 밤').click();
+      for (const name of [...names()]) rowOf(name).querySelector('.delete-button').click();
+      const notice = $('#checklist > p');
+      check('그 시점 물건이 없으면 안내', !!notice && notice.textContent === '전날 밤에 챙길 물건이 없어요.', notice && notice.textContent);
+      check('빈 시점 버튼 개수', whenButton('전날 밤').textContent === '전날 밤 0/0');
+    } else if (phase === 'when2') {
+      const whenOfRow = (name) => rowOf(name).querySelector('.when').textContent;
+      check('새로고침하면 전체 보기', names().length === 13 && document.querySelector('#when-filter [aria-pressed="true"]').textContent === '전체', names().length);
+      check('새로고침 후 바꾼 챙길 때 유지', whenOfRow('화장품') === '미리' && whenOfRow('면도기') === '당일 아침' && whenOfRow('휴대폰 충전기 (C타입)') === '당일 아침');
+      const saved = JSON.parse(localStorage.getItem('trip-check:v1'));
+      check('손대지 않은 항목엔 when을 저장하지 않음', !('when' in saved.find((item) => item.name === '세안제')));
+    } else if (phase === 'when-trip') {
+      $('#category-select').value = '세면도구';
+      $('#when-select').value = '당일 아침';
+      $('#name-input').value = '렌즈 세척액';
+      $('#add-form button[type=submit]').click();
+      [...document.querySelectorAll('#when-filter button')][3].click();
+      makeTrip(['해외', '여름', '1박', ['물놀이']]);
+      const whenOfRow = (name) => rowOf(name).querySelector('.when').textContent;
+      check('여행을 바꾸면 전체 보기로', document.querySelector('#when-filter [aria-pressed="true"]').textContent === '전체');
+      check('새 여행 추천 물건의 챙길 때', whenOfRow('선크림') === '당일 아침' && whenOfRow('여권') === '전날 밤' && whenOfRow('신분증') === '전날 밤' && whenOfRow('수영복') === '미리');
+      check('직접 추가한 물건은 고른 챙길 때 유지', whenOfRow('렌즈 세척액') === '당일 아침');
+    } else if (phase === 'shot-when') {
+      // 화면 캡처용(실행기는 돌리지 않음)
+      [...document.querySelectorAll('#when-filter button')][3].click();
+      rowOf('칫솔·치약').querySelector('input[type=checkbox]').click();
+    } else if (phase === 'shot-when-trip') {
+      makeTrip(['해외', '여름', '3박', ['물놀이', '관광']]);
+    } else if (phase === 'shot-when-edit') {
+      rowOf('보조배터리').querySelector('.edit-button').click();
     } else if (phase === 'shot-my-items' || phase === 'shot-my-items-list') {
       // 화면 캡처용(실행기는 돌리지 않음): 직접 추가한 물건 2개를 만든 뒤 새 여행의 마지막 단계 또는 결과 목록을 띄운다
       for (const [category, name] of [['옷', '여행용 베개'], ['세면도구', '렌즈 세척액']]) {

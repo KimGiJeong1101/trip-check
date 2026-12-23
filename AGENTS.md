@@ -13,13 +13,14 @@ Claude와 Codex가 번갈아 작업한다. 규칙은 이 파일에만 쓰고, `C
 - `trip-check:v1`: "기존 체크리스트"(처음부터 있던 목록)의 항목 배열.
 - `trip-check:v2`: "새 여행 만들기"로 만든 여행들. `{ trips: [{ id, title, items }], active }`. `active`는 지금 고른 여행의 `id`이고, 빈 문자열이면 기존 체크리스트다.
 - `trip-check:leave:v1`: 집·숙소 나서기 전 점검의 체크 상태. `{ home: string[], stay: string[] }` (체크한 항목 이름 목록). 여행마다 따로 두지 않고 하나만 둔다.
-- 항목 형식: `{ id: string, category: string, name: string, checked: boolean, reason?: string }`. `reason`은 새 여행의 추천 항목에만 붙는다(추천 이유).
+- 항목 형식: `{ id: string, category: string, name: string, checked: boolean, reason?: string, when?: string }`. `reason`은 새 여행의 추천 항목에만 붙는다(추천 이유).
+- `when`은 챙길 때(`'미리' | '전날 밤' | '당일 아침'`, `index.html`의 `WHENS`). 직접 추가하거나 수정할 때 저장한다. 값이 없으면 이름으로 정하고(`DEFAULT_WHEN`), 거기에 없으면 `'미리'`로 본다(`whenOf()`). 빠져도 되는 칸을 더한 것이라 예전 데이터를 그대로 읽을 수 있어서 키 버전은 올리지 않았다(2026-12-23, `reason`을 더할 때와 같은 판단).
 - "직접 추가한 물건"을 따로 표시하는 값은 없다. `reason`이 없거나 `'내가 추가'`이고 기본 목록 이름이 아닌 항목을 직접 추가한 것으로 본다(`findMyItems()`). 새 여행을 만들 때 이 항목들을 `reason: '내가 추가'`로 넣는다.
 - `category`는 `index.html`의 `CATEGORIES` 값 중 하나다.
 - 저장 형식을 바꾸면 키의 버전을 올리고, 예전 데이터를 어떻게 옮길지 `PROGRESS.md`에 적는다. 이미 쓰던 체크리스트가 사라지지 않게 하기 위함이다.
 
 ## 공유 링크
-- 모양: `<주소>#share=<데이터>`. 데이터는 `{ v: 1, t: 제목, i: [[category, name, reason?], ...] }`를 JSON → UTF-8 → base64url로 바꾼 것이다. 체크 상태는 넣지 않는다.
+- 모양: `<주소>#share=<데이터>`. 데이터는 `{ v: 1, t: 제목, i: [[category, name, reason?], ...] }`를 JSON → UTF-8 → base64url로 바꾼 것이다. 체크 상태와 챙길 때(`when`)는 넣지 않는다. 받는 쪽은 이름으로 정한 기본 챙길 때를 쓴다.
 - `#` 뒤에 담는 이유: 서버로 전송되지 않아 목록 내용이 서버 기록에 남지 않는다.
 - PC 파일(`file:`)로 열었을 때는 `SHARE_BASE_URL`(GitHub Pages 주소 `https://kimgijeong1101.github.io/trip-check/`)로 링크를 만든다. 이 주소는 저장소를 공개하고 Pages를 켜야 열린다.
 - 형식을 바꾸면 `v`를 올리고, 받는 쪽이 예전 `v`도 읽을지 정한다. 이미 보낸 링크가 깨지지 않게 하기 위함이다.

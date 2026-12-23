@@ -85,6 +85,19 @@
     .leave-check .uncheck-all-button { margin-top: 8px; padding: 8px; }
     .backup-note { margin: 0; color: #80452a; font-size: .9rem; }
     .backup .bottom-actions { margin-top: 10px; }
+    .when-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 16px; }
+    .when-filter button { padding: 5px 9px; border: 1px solid #e0b98f; border-radius: 16px; background: #fffdf9; color: #9a3412; font-size: .8rem; }
+    .when-filter [aria-pressed="true"] { background: #ffead6; border-color: #c2410c; font-weight: bold; }
+    #checklist li label { flex-wrap: wrap; row-gap: 2px; }
+    #checklist li label > span { flex: 1 1 0; }
+    .item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; margin-left: 30px; }
+    .when { flex: none; padding: 1px 6px; border-radius: 8px; background: #f6ead9; color: #793411; font-size: .75rem; }
+    .add-form { flex-wrap: wrap; }
+    .add-form input { flex-basis: 140px; }
+    /* 수정 중인 줄이 좁으면 챙길 때 선택과 버튼을 아래 줄로 내려 이름 입력칸을 넓게 둔다 */
+    #checklist li { flex-wrap: wrap; }
+    #checklist .edit-input { flex-basis: 140px; }
+    .edit-when { flex: none; padding: 6px; border: 1px solid #e0b98f; border-radius: 12px; background: #fff; font: inherit; font-size: .85rem; }
   </style>
 </head>
 <body>
@@ -135,9 +148,11 @@
     <button id="filter-button" type="button" aria-controls="checklist">남은 것만 보기</button>
   </div>
   <progress id="progress-bar" aria-label="준비 진행률" value="0"></progress>
+  <div id="when-filter" class="when-filter" role="group" aria-label="챙길 때로 거르기"></div>
 
   <form id="add-form" class="add-form">
     <select id="category-select" aria-label="카테고리"></select>
+    <select id="when-select" aria-label="챙길 때"></select>
     <input id="name-input" type="text" placeholder="챙길 물건" aria-label="챙길 물건">
     <button type="submit">추가</button>
   </form>
@@ -187,6 +202,19 @@
       ['약', '밴드'],
       ['약', '복용 중인 약'],
     ];
+    // 챙길 때. 항목에 when 값이 없으면(예전에 저장한 항목, 기본·추천 항목, 공유받은 항목) 이름으로 정하고,
+    // 이 표에 없으면 '미리'로 본다. 아침까지 쓰는 물건(씻을 때 쓰는 것, 밤새 충전하는 것)은 당일 아침,
+    // 지갑·서류처럼 전날 밤에 한 번에 챙기는 것은 전날 밤으로 둔다
+    const WHENS = ['미리', '전날 밤', '당일 아침'];
+    const DEFAULT_WHEN = {
+      '칫솔·치약': '당일 아침', '세안제': '당일 아침', '화장품': '당일 아침', '선크림': '당일 아침',
+      '휴대폰 충전기': '당일 아침', '보조배터리': '당일 아침', '복용 중인 약': '당일 아침',
+      '신분증·여권': '전날 밤', '신분증': '전날 밤', '여권': '전날 밤', '카드·현금': '전날 밤',
+      '예약 확인서 (교통·숙소)': '전날 밤', '이어폰': '전날 밤',
+    };
+    function whenOf(item) {
+      return item.when || DEFAULT_WHEN[item.name] || '미리';
+    }
     // 카테고리 제목 옆 아이콘(SVG 도형). 특수 기호 문자는 기기마다 네모로 보일 수 있어 직접 그린다
     const CATEGORY_ICONS = {
       '서류': '<path d="M6 2h9l4 4v16H6z"/><path d="M9 11h7M9 15h7M9 19h4"/>',
@@ -345,10 +373,12 @@
       const days = nights + 1;
       const lengthLabel = nights ? nights + '박 ' + days + '일' : '당일';
       const list = [];
-      function add(category, name, reason) {
+      function add(category, name, reason, when) {
         // 여러 조건에서 추천한 물건은 한 번만 챙기도록 한다.
         if (!list.some((item) => item.name === name)) {
-          list.push({ id: createId(), category, name, checked: false, reason });
+          const item = { id: createId(), category, name, checked: false, reason };
+          if (when) item.when = when;
+          list.push(item);
         }
       }
       add('서류', '신분증', '기본');
@@ -364,7 +394,8 @@
         add('옷', '속옷 ' + days + '벌', lengthLabel);
         add('옷', '양말 ' + days + '켤레', lengthLabel);
       }
-      for (const item of findMyItems()) add(item.category, item.name, MY_ITEM_REASON);
+      // 직접 고른 챙길 때도 같이 넘긴다
+      for (const item of findMyItems()) add(item.category, item.name, MY_ITEM_REASON, item.when);
       return { id: createId(), title: [destination, season, lengthLabel, ...activities].join(' · '), items: list };
     }
 
@@ -400,6 +431,7 @@
     let items = originalItems;
     let trips = [];
     let showRemainingOnly = false;
+    let whenFilter = ''; // 빈 문자열이면 전체
     function addTripOption(trip) {
       tripSelect.add(new Option(tripSelect.length + '. ' + trip.title, trip.id));
     }
@@ -407,6 +439,7 @@
     function selectTrip(id) {
       tripSelect.value = id;
       showRemainingOnly = false;
+      whenFilter = '';
       nameInput.value = '';
       saveTrips();
       render();
@@ -541,6 +574,7 @@
           render();
         } else {
           updateProgress();
+          updateWhenButtons();
         }
       });
       const nameSpan = document.createElement('span');
@@ -567,14 +601,24 @@
       editButton.addEventListener('click', () => startEdit(li, item));
 
       li.dataset.id = item.id;
-      li.append(label);
+      // 챙길 때와 추천 이유는 이름 아래 줄에 둔다. 한 줄에 다 두면 좁은 화면에서 이름이 서너 줄로 꺾인다
+      const meta = document.createElement('small');
+      meta.className = 'item-meta';
+      // 챙길 때로 거르는 중에는 모든 줄이 같은 값이라 표시하지 않는다
+      if (!whenFilter) {
+        const when = document.createElement('small');
+        when.className = 'when';
+        when.textContent = whenOf(item);
+        meta.append(when);
+      }
       if (item.reason) {
         const reason = document.createElement('small');
         reason.className = 'reason';
         reason.textContent = item.reason;
-        li.append(reason);
+        meta.append(reason);
       }
-      li.append(editButton, deleteButton);
+      if (meta.childElementCount) label.append(meta);
+      li.append(label, editButton, deleteButton);
       return li;
     }
 
@@ -585,6 +629,12 @@
       input.className = 'edit-input';
       input.value = item.name;
       input.setAttribute('aria-label', item.name + ' 새 이름');
+
+      const whenSelect = document.createElement('select');
+      whenSelect.className = 'edit-when';
+      whenSelect.setAttribute('aria-label', item.name + ' 챙길 때');
+      for (const when of WHENS) whenSelect.add(new Option(when, when));
+      whenSelect.value = whenOf(item);
 
       const saveButton = document.createElement('button');
       saveButton.type = 'button';
@@ -611,6 +661,8 @@
           return;
         }
         item.name = name;
+        // 이름표로 정해지던 시점이 이름을 바꾸면서 '미리'로 바뀌지 않게 항상 저장한다
+        item.when = whenSelect.value;
         saveItems();
         finish();
       };
@@ -621,8 +673,40 @@
         else if (event.key === 'Escape') finish();
       });
 
-      li.replaceChildren(input, saveButton, cancelButton);
+      li.replaceChildren(input, whenSelect, saveButton, cancelButton);
       input.select();
+    }
+
+    // 챙길 때 거르기와 남은 것만 보기를 적용한다. whenItems는 챙길 때로만 거른 것(빈 상태 문구를 고를 때 쓴다)
+    function filterItems() {
+      const whenItems = whenFilter ? items.filter((item) => whenOf(item) === whenFilter) : items;
+      const visibleItems = showRemainingOnly ? whenItems.filter((item) => !item.checked) : whenItems;
+      return { whenItems, visibleItems };
+    }
+
+    // 거르는 버튼은 한 번만 만들고 글자만 바꾼다. 다시 만들면 누른 버튼에서 키보드 위치가 사라진다
+    const whenFilterElement = document.getElementById('when-filter');
+    const whenButtons = ['', ...WHENS].map((when) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-controls', 'checklist');
+      button.addEventListener('click', () => {
+        whenFilter = when;
+        // 거른 채로 추가한 물건이 바로 화면에서 사라지지 않게 추가 칸의 챙길 때도 맞춘다
+        if (when) document.getElementById('when-select').value = when;
+        render();
+      });
+      whenFilterElement.append(button);
+      return button;
+    });
+    function updateWhenButtons() {
+      ['', ...WHENS].forEach((when, index) => {
+        const whenItems = items.filter((item) => whenOf(item) === when);
+        whenButtons[index].textContent = when
+          ? `${when} ${whenItems.filter((item) => item.checked).length}/${whenItems.length}`
+          : '전체';
+        whenButtons[index].setAttribute('aria-pressed', whenFilter === when);
+      });
     }
 
     function render() {
@@ -632,16 +716,23 @@
       summary.hidden = !trip;
       summary.textContent = trip ? trip.title : '';
       updateProgress();
+      updateWhenButtons();
       filterButton.textContent = showRemainingOnly ? '전체 보기' : '남은 것만 보기';
-      const visibleItems = showRemainingOnly ? items.filter((item) => !item.checked) : items;
+      const { whenItems, visibleItems } = filterItems();
       checklistElement.replaceChildren();
-      if (showRemainingOnly && items.length && visibleItems.length === 0) {
+      if (whenFilter && whenItems.length === 0) {
+        const notice = document.createElement('p');
+        notice.textContent = `${whenFilter}에 챙길 물건이 없어요.`;
+        checklistElement.append(notice);
+      } else if (showRemainingOnly && whenItems.length && visibleItems.length === 0) {
         const notice = document.createElement('p');
         notice.textContent = '모두 챙겼어요!';
         checklistElement.append(notice);
       }
       for (const category of CATEGORIES) {
         const categoryItems = visibleItems.filter((item) => item.category === category);
+        // 챙길 때로 거르는 중에는 그 시점 물건이 없는 카테고리를 숨긴다. "아직 항목이 없어요"로 보이면 물건이 아예 없는 줄 안다
+        if (whenFilter && !whenItems.some((item) => item.category === category)) continue;
         const section = document.createElement('section');
         section.className = 'category';
 
@@ -655,7 +746,7 @@
         if (categoryItems.length === 0) {
           const empty = document.createElement('p');
           empty.className = 'empty';
-          const hasItems = items.some((item) => item.category === category);
+          const hasItems = whenItems.some((item) => item.category === category);
           empty.textContent = hasItems ? '다 챙겼어요' : '아직 항목이 없어요';
           section.append(empty);
         } else {
@@ -675,6 +766,8 @@
       option.textContent = category;
       categorySelect.append(option);
     }
+    const whenSelect = document.getElementById('when-select');
+    for (const when of WHENS) whenSelect.add(new Option(when, when));
 
     filterButton.addEventListener('click', () => {
       showRemainingOnly = !showRemainingOnly;
@@ -688,7 +781,7 @@
         nameInput.focus();
         return;
       }
-      items.push({ id: createId(), category: categorySelect.value, name, checked: false });
+      items.push({ id: createId(), category: categorySelect.value, name, checked: false, when: whenSelect.value });
       saveItems();
       render();
       nameInput.value = '';
@@ -701,11 +794,12 @@
       render();
     });
 
-    // 카톡 등에 붙여넣을 글. 화면에 보이는 그대로(남은 것만 보기면 남은 것만) 만든다
+    // 카톡 등에 붙여넣을 글. 화면에 보이는 그대로(챙길 때로 걸렀거나 남은 것만 보기면 그것만) 만든다
     function buildListText() {
       const trip = currentTrip();
-      const visibleItems = showRemainingOnly ? items.filter((item) => !item.checked) : items;
+      const { whenItems, visibleItems } = filterItems();
       const lines = ['[여행 체크리스트] ' + (trip ? trip.title : '기존 체크리스트'), progressText.textContent];
+      if (whenFilter) lines.push(`(${whenFilter}만)`);
       if (showRemainingOnly) lines.push('(남은 것만)');
       for (const category of CATEGORIES) {
         const categoryItems = visibleItems.filter((item) => item.category === category);
@@ -714,7 +808,8 @@
         // 특수 기호(☑ 등)는 휴대폰에 따라 네모로 깨질 수 있어 [v], [ ]로 쓴다
         for (const item of categoryItems) lines.push((item.checked ? '[v] ' : '[ ] ') + item.name);
       }
-      if (items.length && visibleItems.length === 0) lines.push('', '모두 챙겼어요');
+      if (whenFilter && whenItems.length === 0) lines.push('', `${whenFilter}에 챙길 물건이 없어요`);
+      else if (whenItems.length && visibleItems.length === 0) lines.push('', '모두 챙겼어요');
       return lines.join('\n');
     }
 

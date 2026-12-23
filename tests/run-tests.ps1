@@ -72,6 +72,9 @@ $steps = @(
     @{ Test = 'features.test.js'; Query = 'phase=my-items-none';   Profile = 'my-items-none' }
     @{ Test = 'features.test.js'; Query = 'phase=my-items';        Profile = 'my-items' }
     @{ Test = 'features.test.js'; Query = 'phase=my-items2';       Profile = 'my-items' }
+    @{ Test = 'features.test.js'; Query = 'phase=when';            Profile = 'when' }
+    @{ Test = 'features.test.js'; Query = 'phase=when2';           Profile = 'when' }
+    @{ Test = 'features.test.js'; Query = 'phase=when-trip';       Profile = 'when-trip' }
     @{ Test = 'share.test.js';    Query = 'phase=share';           Profile = 'share' }
     @{ Test = 'share.test.js';    Query = 'phase=receive';         Profile = 'receive';        Hash = "share=$validShare" }
     @{ Test = 'share.test.js';    Query = 'phase=receive2';        Profile = 'receive' }

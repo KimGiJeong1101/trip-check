@@ -61,6 +61,8 @@
       check('태그는 글자로만 보임', !document.querySelector('#checklist b'));
       check('체크는 모두 비어 있음', [...document.querySelectorAll('#checklist input[type=checkbox]')].every((b) => !b.checked));
       check('추천 이유 유지', [...document.querySelectorAll('#checklist .reason')].map((r) => r.textContent).join() === '해외,여름');
+      // 링크에는 챙길 때가 없어서 이름으로 정한 기본값이 붙는다
+      check('챙길 때는 기본값', [...document.querySelectorAll('#checklist .when')].map((w) => w.textContent).join() === '전날 밤,당일 아침,미리', [...document.querySelectorAll('#checklist .when')].map((w) => w.textContent).join());
       check('기존 체크리스트는 그대로', (() => { pickTrip(0); return names().length === 16; })());
     } else if (phase === 'receive2') {
       check('새로고침하면 다시 안 물음', !dialogOpen());
