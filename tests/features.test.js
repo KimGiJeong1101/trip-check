@@ -134,6 +134,63 @@
       const message = $('#message');
       check('두 저장값이 깨지면 안내 둘 다 보임', !message.hidden && message.textContent.includes('저장된 목록을 읽지 못해') && message.textContent.includes('점검 목록의 체크 상태를 읽지 못해'), message.textContent);
       check('깨진 점검 목록은 모두 해제 상태', [...document.querySelectorAll('#leave-checks input')].every((b) => !b.checked));
+    } else if (phase === 'my-items-none') {
+      $('#new-trip').click();
+      for (const a of ['국내', '봄', '당일']) { [...$('#choices').children].find((b) => b.textContent === a).click(); $('#next').click(); }
+      check('직접 추가한 물건이 없으면 안내에 개수 없음', $('#hint').textContent === '여러 가지를 함께 고를 수 있어요.', $('#hint').textContent);
+    } else if (phase === 'my-items') {
+      const add = (category, name) => {
+        $('#category-select').value = category;
+        $('#name-input').value = name;
+        $('#add-form button[type=submit]').click();
+      };
+      // 기존 체크리스트: 직접 추가 2개(하나는 물놀이 추천과 이름이 같음), 기본 항목 이름 고치기 1개
+      add('옷', '여행용 베개');
+      add('전자기기', '방수팩');
+      rowOf('휴대폰 충전기').querySelector('.edit-button').click();
+      $('#checklist .edit-input').value = '휴대폰 충전기 (C타입)';
+      key($('#checklist .edit-input'), 'Enter');
+      // 여행 A: 직접 추가 2개(하나는 기존 체크리스트와 이름이 같음)
+      makeTrip(['국내', '여름', '1박', ['관광']]);
+      add('세면도구', '렌즈 세척액');
+      add('옷', '여행용 베개');
+      // 여행 B: 마지막 단계에서 안내를 보고 만든다
+      $('#new-trip').click();
+      for (const a of ['국내', '겨울', '2박']) { [...$('#choices').children].find((b) => b.textContent === a).click(); $('#next').click(); }
+      [...$('#choices').children].find((b) => b.textContent === '물놀이').click();
+      check('안내에 직접 추가한 물건 개수', $('#hint').textContent === '여러 가지를 함께 고를 수 있어요. 지난 목록에서 직접 추가한 물건 3개도 함께 넣어요.', $('#hint').textContent);
+      $('#next').click();
+      const trip = trips.find((t) => t.id === $('#trips').value);
+      const mine = trip.items.filter((item) => item.reason === '내가 추가');
+      check('직접 추가한 물건이 "내가 추가"로 들어감', mine.map((item) => item.name).sort().join() === ['렌즈 세척액', '여행용 베개', '휴대폰 충전기 (C타입)'].sort().join(), mine.map((item) => item.name).join());
+      check('카테고리 유지', mine.find((item) => item.name === '렌즈 세척액').category === '세면도구');
+      check('추천과 겹치면 추천 이유로 한 번만', trip.items.filter((item) => item.name === '방수팩').map((item) => item.reason).join() === '물놀이');
+      check('기본·추천 항목은 "내가 추가"가 아님', mine.every((item) => !DEFAULT_ITEMS.some(([, name]) => name === item.name)));
+      check('같은 이름은 한 번만', new Set(trip.items.map((item) => item.name)).size === trip.items.length);
+      check('화면에 "내가 추가" 표시', [...document.querySelectorAll('#checklist .reason')].filter((r) => r.textContent === '내가 추가').length === 3);
+    } else if (phase === 'my-items2') {
+      // 처음 추가한 여행 A를 지워도, A에서 넘겨받은 여행 B를 통해 다음 여행으로 넘어가는지 본다
+      $('#trips').selectedIndex = 1;
+      $('#trips').dispatchEvent(new Event('change'));
+      $('#delete-trip').click();
+      $('#small-dialog-ok').click();
+      makeTrip(['해외', '봄', '당일', ['관광']]);
+      const trip = trips.find((t) => t.id === $('#trips').value);
+      check('처음 추가한 여행을 지워도 다음 여행으로 넘어감', trip.items.some((item) => item.name === '렌즈 세척액' && item.reason === '내가 추가'), trip.items.filter((i) => i.reason === '내가 추가').map((i) => i.name).join());
+    } else if (phase === 'shot-my-items' || phase === 'shot-my-items-list') {
+      // 화면 캡처용(실행기는 돌리지 않음): 직접 추가한 물건 2개를 만든 뒤 새 여행의 마지막 단계 또는 결과 목록을 띄운다
+      for (const [category, name] of [['옷', '여행용 베개'], ['세면도구', '렌즈 세척액']]) {
+        $('#category-select').value = category;
+        $('#name-input').value = name;
+        $('#add-form button[type=submit]').click();
+      }
+      $('#new-trip').click();
+      for (const a of ['국내', '겨울', '2박']) { [...$('#choices').children].find((b) => b.textContent === a).click(); $('#next').click(); }
+      [...$('#choices').children].find((b) => b.textContent === '스키').click();
+      if (phase === 'shot-my-items-list') {
+        $('#next').click();
+        document.querySelectorAll('#checklist .category').forEach((c, i) => { if (i < 2) c.remove(); });
+      }
     } else if (phase === 'shot-edit') {
       rowOf('보조배터리').querySelector('.edit-button').click();
     } else if (phase === 'shot-rename') {

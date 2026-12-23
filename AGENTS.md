@@ -14,6 +14,7 @@ Claude와 Codex가 번갈아 작업한다. 규칙은 이 파일에만 쓰고, `C
 - `trip-check:v2`: "새 여행 만들기"로 만든 여행들. `{ trips: [{ id, title, items }], active }`. `active`는 지금 고른 여행의 `id`이고, 빈 문자열이면 기존 체크리스트다.
 - `trip-check:leave:v1`: 집·숙소 나서기 전 점검의 체크 상태. `{ home: string[], stay: string[] }` (체크한 항목 이름 목록). 여행마다 따로 두지 않고 하나만 둔다.
 - 항목 형식: `{ id: string, category: string, name: string, checked: boolean, reason?: string }`. `reason`은 새 여행의 추천 항목에만 붙는다(추천 이유).
+- "직접 추가한 물건"을 따로 표시하는 값은 없다. `reason`이 없거나 `'내가 추가'`이고 기본 목록 이름이 아닌 항목을 직접 추가한 것으로 본다(`findMyItems()`). 새 여행을 만들 때 이 항목들을 `reason: '내가 추가'`로 넣는다.
 - `category`는 `index.html`의 `CATEGORIES` 값 중 하나다.
 - 저장 형식을 바꾸면 키의 버전을 올리고, 예전 데이터를 어떻게 옮길지 `PROGRESS.md`에 적는다. 이미 쓰던 체크리스트가 사라지지 않게 하기 위함이다.
 

@@ -291,8 +291,28 @@
       const hints = ['필요한 서류와 전자기기를 추천해요.', '도착했을 때의 계절을 골라 주세요.',
         '숙박 일수에 맞춰 속옷과 양말 수량을 정해요.', '여러 가지를 함께 고를 수 있어요.'];
       const preview = suggestions[selected[0]];
-      document.getElementById('hint').textContent = step === 1 && preview
-        ? '추천 준비물 · ' + preview.map(([, name]) => name).join(', ') : hints[step];
+      let hint = step === 1 && preview ? '추천 준비물 · ' + preview.map(([, name]) => name).join(', ') : hints[step];
+      if (step === 3) {
+        // 추천과 이름이 겹치면 빠지므로, 실제로 만들어질 목록에서 세어 안내 개수와 결과를 맞춘다
+        const myCount = createTrip().items.filter((item) => item.reason === MY_ITEM_REASON).length;
+        if (myCount) hint += ` 지난 목록에서 직접 추가한 물건 ${myCount}개도 함께 넣어요.`;
+      }
+      document.getElementById('hint').textContent = hint;
+    }
+
+    // 지금 남아 있는 목록(기존 체크리스트와 만든 여행 전부)에서 내가 직접 추가한 물건을 찾는다.
+    // 저장값에 "직접 추가" 표시가 없어서, 추천 이유가 없고 기본 목록 이름도 아닌 항목을 직접 추가한 것으로 본다.
+    // 전에 이 기능으로 넘어간 항목("내가 추가")도 포함해야, 처음 추가한 여행을 지워도 다음 여행으로 계속 넘어간다
+    const MY_ITEM_REASON = '내가 추가';
+    function findMyItems() {
+      const defaultNames = DEFAULT_ITEMS.map(([, name]) => name);
+      const found = [];
+      for (const item of [originalItems, ...trips.map((trip) => trip.items)].flat()) {
+        if (item.reason && item.reason !== MY_ITEM_REASON) continue;
+        if (defaultNames.includes(item.name) || found.some((other) => other.name === item.name)) continue;
+        found.push(item);
+      }
+      return found;
     }
 
     function renderStep() {
@@ -344,6 +364,7 @@
         add('옷', '속옷 ' + days + '벌', lengthLabel);
         add('옷', '양말 ' + days + '켤레', lengthLabel);
       }
+      for (const item of findMyItems()) add(item.category, item.name, MY_ITEM_REASON);
       return { id: createId(), title: [destination, season, lengthLabel, ...activities].join(' · '), items: list };
     }
 

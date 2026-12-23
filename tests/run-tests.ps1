@@ -69,6 +69,9 @@ $steps = @(
     @{ Test = 'features.test.js'; Query = 'phase=leave';           Profile = 'leave' }
     @{ Test = 'features.test.js'; Query = 'phase=leave2';          Profile = 'leave' }
     @{ Test = 'features.test.js'; Query = 'phase=corrupt-both';    Profile = 'corrupt-both';   Pre = 'v1-leave' }
+    @{ Test = 'features.test.js'; Query = 'phase=my-items-none';   Profile = 'my-items-none' }
+    @{ Test = 'features.test.js'; Query = 'phase=my-items';        Profile = 'my-items' }
+    @{ Test = 'features.test.js'; Query = 'phase=my-items2';       Profile = 'my-items' }
     @{ Test = 'share.test.js';    Query = 'phase=share';           Profile = 'share' }
     @{ Test = 'share.test.js';    Query = 'phase=receive';         Profile = 'receive';        Hash = "share=$validShare" }
     @{ Test = 'share.test.js';    Query = 'phase=receive2';        Profile = 'receive' }
