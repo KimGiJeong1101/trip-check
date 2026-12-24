@@ -330,6 +330,47 @@
       while (boxes().length > 1) boxes()[0].click();
       checkFocused(boxes()[0]);
       check('모두 챙기면 남은 것만 스위치로', $('#checklist').textContent.includes('모두 챙겼어요') && document.activeElement === $('#filter-button'), focusedName());
+    } else if (phase === 'wizard') {
+      // 새 여행 만들기 창: 막힘, 취소·이전, 4박 이상 숙박 일수 칸
+      const choiceOf = (text) => [...$('#choices').children].find((b) => b.textContent === text);
+      const choose = (text) => choiceOf(text).click();
+      const pressed = (text) => choiceOf(text).getAttribute('aria-pressed') === 'true';
+      const setDuration = (value) => { $('#duration').value = value; $('#duration').dispatchEvent(new Event('input')); };
+      const tripCount = () => $('#trips').options.length;
+      $('#new-trip').click();
+      check('처음엔 고르기 전이라 다음으로 막힘', $('#next').disabled);
+      check('첫 단계 왼쪽 버튼은 취소', $('#back').textContent === '취소', $('#back').textContent);
+      $('#back').click();
+      check('취소하면 창 닫히고 여행 안 생김', !$('#wizard-dialog').open && tripCount() === 1, tripCount());
+      $('#new-trip').click();
+      choose('국내');
+      $('#next').click();
+      check('2단계로 가면 왼쪽 버튼은 이전', $('#step').textContent.includes('2 / 4') && $('#back').textContent === '이전', $('#step').textContent);
+      $('#back').click();
+      check('이전으로 돌아와도 고른 값 유지', $('#step').textContent.includes('1 / 4') && pressed('국내') && !$('#next').disabled);
+      $('#next').click();
+      choose('봄');
+      $('#next').click();
+      choose('4박 이상');
+      check('4박 이상이면 숙박 일수 칸이 보이고 비어 있으면 막힘', !$('#duration').hidden && $('#next').disabled);
+      setDuration('3');
+      check('4보다 작으면 막힘', $('#next').disabled);
+      setDuration('4.5');
+      check('소수면 막힘', $('#next').disabled);
+      setDuration('5');
+      check('5박은 다음으로 갈 수 있음', !$('#next').disabled);
+      choose('3박');
+      check('다른 기간을 고르면 칸이 숨고 다음으로 갈 수 있음', $('#duration').hidden && !$('#next').disabled);
+      choose('4박 이상');
+      $('#next').click();
+      $('#back').click();
+      check('이전으로 돌아와도 숙박 일수 유지', pressed('4박 이상') && !$('#duration').hidden && $('#duration').value === '5', $('#duration').value);
+      $('#next').click();
+      choose('관광');
+      $('#next').click();
+      const title = $('#trips').selectedOptions[0].textContent;
+      check('제목에 5박 6일', !$('#wizard-dialog').open && title.includes('5박 6일'), title);
+      check('숙박 일수만큼 속옷·양말', names().includes('속옷 6벌') && names().includes('양말 6켤레'), names().filter((n) => /속옷|양말/.test(n)).join(', '));
     } else if (phase === 'shot-when') {
       // 화면 캡처용(실행기는 돌리지 않음)
       [...document.querySelectorAll('#when-filter button')][3].click();
