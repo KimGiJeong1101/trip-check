@@ -66,6 +66,12 @@
     const message = document.getElementById('message');
     check('깨진 저장값이면 안내 표시', !message.hidden, message.textContent);
     check('깨진 저장값이면 기본 목록 표시', boxes().length === 16, boxes().length);
+  } else if (phase === 'corrupt-v2') {
+    // 여행 항목에 물건이 아닌 값(null)이 섞여 있을 때
+    const message = document.getElementById('message');
+    check('여행 항목이 깨지면 안내 표시', !message.hidden && message.textContent.includes('저장된 여행을 읽지 못했습니다'), message.textContent);
+    check('깨진 여행은 덮어쓰지 않게 새 여행 만들기를 막음', document.getElementById('new-trip').disabled);
+    check('기존 체크리스트는 그대로 보임', document.getElementById('trips').options.length === 1 && boxes().length === 16, boxes().length);
   }
 
   const pre = document.createElement('pre');

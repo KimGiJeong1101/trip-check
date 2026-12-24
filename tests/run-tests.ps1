@@ -43,6 +43,11 @@ $preScripts = @{
     'v1'        = "localStorage.setItem('trip-check:v1', '{broken');"
     'v2'        = "localStorage.setItem('trip-check:v2', '{broken');"
     'v1-leave'  = "localStorage.setItem('trip-check:v1', '{broken'); localStorage.setItem('trip-check:leave:v1', '{broken');"
+    # JSON으로는 읽히지만 목록 모양이 아닌 값. 예전에는 열자마자 앱이 멈췄다
+    'v1-object'   = "localStorage.setItem('trip-check:v1', '{}');"
+    'v1-null'     = "localStorage.setItem('trip-check:v1', 'null');"
+    'v1-nullitem' = "localStorage.setItem('trip-check:v1', '[null]');"
+    'v2-nullitem' = "localStorage.setItem('trip-check:v2', JSON.stringify({ trips: [{ id: 't1', title: '깨진 여행', items: [null] }], active: 't1' }));"
 }
 
 # 받는 쪽 시험용 공유 링크 데이터. 페이지 코드와 따로 여기서 만들어서 보내는 쪽과 형식이 같은지 교차 확인한다
@@ -60,6 +65,10 @@ $steps = @(
     @{ Test = 'basic.test.js';    Query = 'phase=2';               Profile = 'basic' }
     @{ Test = 'basic.test.js';    Query = 'phase=3';               Profile = 'basic' }
     @{ Test = 'basic.test.js';    Query = 'phase=corrupt';         Profile = 'basic-corrupt';  Pre = 'v1' }
+    @{ Test = 'basic.test.js';    Query = 'phase=corrupt';         Profile = 'corrupt-object';   Pre = 'v1-object' }
+    @{ Test = 'basic.test.js';    Query = 'phase=corrupt';         Profile = 'corrupt-null';     Pre = 'v1-null' }
+    @{ Test = 'basic.test.js';    Query = 'phase=corrupt';         Profile = 'corrupt-nullitem'; Pre = 'v1-nullitem' }
+    @{ Test = 'basic.test.js';    Query = 'phase=corrupt-v2';      Profile = 'corrupt-v2';       Pre = 'v2-nullitem' }
     @{ Test = 'basic.test.js';    Query = 'phase=empty';           Profile = 'basic-empty' }
     @{ Test = 'features.test.js'; Query = 'phase=edit';            Profile = 'edit' }
     @{ Test = 'features.test.js'; Query = 'phase=edit2';           Profile = 'edit' }
