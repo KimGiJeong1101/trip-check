@@ -25,6 +25,7 @@ Claude와 Codex가 번갈아 작업한다. 규칙은 이 파일에만 쓰고, `C
 | 챙길 때 거르기 | whenFilter, when-filter | |
 | 나서기 전 점검 | leave, LEAVE_CHECKS | |
 | 아래에서 올라오는 창 | sheet | |
+| 맨 위 여행 그림 | hero | 그림은 새 여행 창(`#wizard-dialog .scene`)의 것을 시작할 때 복사 |
 | 공유 링크 / 백업 | share / backup | |
 
 ## 데이터

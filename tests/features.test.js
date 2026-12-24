@@ -397,6 +397,25 @@
       check('(전제) 다시 풀면 되돌리기 표시', undoVisible());
       makeTrip(['국내', '봄', '당일', ['관광']]);
       check('여행을 바꾸면 되돌리기 사라짐', !undoVisible());
+    } else if (phase === 'look') {
+      // 맨 위 여행 그림(hero)과 카테고리 색
+      const hero = $('.hero');
+      check('맨 위 여행 그림 안에 그림과 제목', !!hero && !!hero.querySelector('svg.scene') && !!hero.querySelector('h1') && hero.querySelector('h1').textContent === '여행 체크리스트');
+      check('새 여행 창 그림은 그대로', !!$('#wizard-dialog .scene'));
+      $('#menu-button').click();
+      check('메뉴 버튼 동작', $('#menu-dialog').open);
+      $('#menu-dialog .sheet-close').click();
+      const cards = () => [...document.querySelectorAll('#checklist section.category')];
+      const tagged = () => cards().length > 0 && cards().every((s) => s.dataset.category === s.querySelector('h2').childNodes[1].textContent);
+      check('카드마다 카테고리 표시', cards().length === 5 && tagged(), cards().map((s) => s.dataset.category).join(','));
+      for (const card of cards()) card.querySelector('input[type=checkbox]').click();
+      const colors = new Set(cards().map((s) => getComputedStyle(s.querySelector('input[type=checkbox]')).backgroundColor));
+      check('카테고리마다 체크 색이 다름', colors.size === 5, [...colors].join(' / '));
+      $('#filter-button').click();
+      check('남은 것만에서도 카테고리 표시', tagged());
+      $('#filter-button').click();
+      makeTrip(['해외', '여름', '3박', ['물놀이']]);
+      check('여행을 바꿔도 카테고리 표시', tagged());
     } else if (phase === 'shot-undo') {
       // 화면 캡처용(실행기는 돌리지 않음)
       for (const name of ['신분증·여권', '칫솔·치약']) rowOf(name).querySelector('input[type=checkbox]').click();

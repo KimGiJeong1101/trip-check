@@ -153,14 +153,34 @@
     #checklist li { flex-wrap: wrap; }
     #checklist .edit-input { flex-basis: 140px; }
     .edit-when { flex: none; padding: 6px; border: 1px solid #e0b98f; border-radius: 12px; background: #fff; font: inherit; font-size: .85rem; }
+    /* 맨 위 여행 그림(hero). 그림은 새 여행 창의 것을 시작할 때 복사해 넣는다(같은 그림을 두 곳에 두지 않으려고) */
+    .hero { position: relative; margin: -16px -16px 14px; height: 150px; overflow: hidden; border-radius: 0 0 28px 28px; background: #ffdfac; }
+    .hero .scene { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
+    .hero .title-row { position: relative; margin: 0; padding: 14px 12px 0 16px; }
+    /* 그림(파라솔)과 겹쳐도 읽히게 흰 그림자를 두른다 */
+    .hero h1 { color: #7c2d12; font-size: 1.5rem; text-shadow: 0 0 3px #fff, 0 0 8px #fff, 0 0 14px #fffc; }
+    .hero .icon-button { background: #ffffffcc; color: #7c2d12; }
+    /* 카테고리 색: --c는 진한 색(아이콘·개수·체크), --t는 옅은 색(카드 위쪽). 챙길 때 색(초록·남색·주황)과 겹치지 않게 골랐다.
+       CATEGORIES에 카테고리를 더하면 여기에도 더한다. 빠지면 색 없이 기본 모양으로 보인다 */
+    #checklist [data-category="서류"] { --c: #0284c7; --t: #e0f2fe; }
+    #checklist [data-category="전자기기"] { --c: #7c3aed; --t: #ede9fe; }
+    #checklist [data-category="옷"] { --c: #db2777; --t: #fce7f3; }
+    #checklist [data-category="세면도구"] { --c: #0d9488; --t: #ccfbf1; }
+    #checklist [data-category="약"] { --c: #dc2626; --t: #fee2e2; }
+    #checklist .category { background: linear-gradient(var(--t, #fff), #fff 64px); }
+    #checklist h2 .icon { box-sizing: content-box; width: 20px; height: 20px; padding: 7px; border-radius: 12px; background: #fff; color: var(--c, #ea580c); box-shadow: 0 1px 3px #0000001a; }
+    #checklist h2 .count { padding: 2px 9px; border-radius: 10px; background: #fff; color: var(--c, #a08a74); font-weight: 800; }
+    #checklist .category input[type="checkbox"]:checked { background-color: var(--c, #ea580c); border-color: var(--c, #ea580c); }
   </style>
 </head>
 <body>
-  <div class="title-row">
-    <h1>여행 체크리스트</h1>
-    <button id="menu-button" class="icon-button" type="button" aria-label="메뉴" aria-haspopup="dialog">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
+  <div class="hero">
+    <div class="title-row">
+      <h1>여행 체크리스트</h1>
+      <button id="menu-button" class="icon-button" type="button" aria-label="메뉴" aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
   </div>
 
   <p id="message" class="message" hidden></p>
@@ -281,6 +301,7 @@
     // 저장 키별 형식은 AGENTS.md "데이터" 절 참고. 형식을 바꾸면 키의 버전을 올린다
     const STORAGE_KEY = 'trip-check:v1';
     const TRIPS_KEY = 'trip-check:v2';
+    // 카테고리를 더하면 CSS의 카테고리 색(data-category)도 더한다
     const CATEGORIES = ['서류', '전자기기', '옷', '세면도구', '약'];
     const DEFAULT_ITEMS = [
       ['서류', '신분증·여권'],
@@ -371,6 +392,7 @@
     const tripSelect = document.getElementById('trips');
     const summary = document.getElementById('summary');
     const dialog = document.getElementById('wizard-dialog');
+    document.querySelector('.hero').prepend(dialog.querySelector('.scene').cloneNode(true));
     const choices = document.getElementById('choices');
     const duration = document.getElementById('duration');
     const nextButton = document.getElementById('next');
