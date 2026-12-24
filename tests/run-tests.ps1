@@ -85,6 +85,7 @@ $steps = @(
     @{ Test = 'features.test.js'; Query = 'phase=when2';           Profile = 'when' }
     @{ Test = 'features.test.js'; Query = 'phase=when-trip';       Profile = 'when-trip' }
     @{ Test = 'features.test.js'; Query = 'phase=mobile-ui';       Profile = 'mobile-ui' }
+    @{ Test = 'features.test.js'; Query = 'phase=edit-cover';      Profile = 'edit-cover' }
     @{ Test = 'share.test.js';    Query = 'phase=share';           Profile = 'share' }
     @{ Test = 'share.test.js';    Query = 'phase=receive';         Profile = 'receive';        Hash = "share=$validShare" }
     @{ Test = 'share.test.js';    Query = 'phase=receive2';        Profile = 'receive' }

@@ -298,6 +298,21 @@
       rowOf('예약 확인서 (교통·숙소)').querySelector('input[type=checkbox]').click();
       check('체크하면 카테고리 개수 갱신', countOf('서류') === '2/3', countOf('서류'));
       check('진행률 숫자는 굵게, 글자는 그대로', $('#progress-text b').textContent === '2/16' && $('#progress-text').textContent === '2/16개 완료 (13%)', $('#progress-text').textContent);
+    } else if (phase === 'edit-cover') {
+      // 화면 아래 고정된 [물건 추가] 줄이 고치는 줄의 [저장]·[취소]를 가리지 않아야 한다
+      const barTop = () => $('.bottom-bar').getBoundingClientRect().top;
+      const row = rowOf('이어폰');
+      window.scrollBy(0, row.getBoundingClientRect().bottom - innerHeight + 4);
+      check('(전제) 고칠 줄이 고정 줄 밑에 있음', row.getBoundingClientRect().bottom > barTop(), Math.round(row.getBoundingClientRect().bottom) + ' > ' + Math.round(barTop()));
+      openMenu(row, 'edit');
+      const saveBottom = $('#checklist .edit-save').getBoundingClientRect().bottom;
+      const cancelBottom = $('#checklist .edit-cancel').getBoundingClientRect().bottom;
+      check('고치는 줄의 저장·취소가 고정 줄 위에 보임', Math.max(saveBottom, cancelBottom) <= barTop(), Math.round(Math.max(saveBottom, cancelBottom)) + ' <= ' + Math.round(barTop()));
+      key($('#checklist .edit-input'), 'Escape');
+      // 위에서 보이게 굴려 둔 그 줄을 다시 고칠 때는 화면이 움직이지 않는다
+      const before = scrollY;
+      openMenu(rowOf('이어폰'), 'edit');
+      check('이미 보이는 줄을 고칠 때는 화면이 그대로', scrollY === before, before + ' → ' + scrollY);
     } else if (phase === 'shot-when') {
       // 화면 캡처용(실행기는 돌리지 않음)
       [...document.querySelectorAll('#when-filter button')][3].click();

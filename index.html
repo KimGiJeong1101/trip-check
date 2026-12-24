@@ -140,6 +140,8 @@
     button.big-button.primary { color: #fff; }
     .big-button .icon { color: inherit; }
     /* 엄지가 닿는 화면 아래 고정 줄. 마지막 내용이 가리지 않게 body 아래 여백을 120px 둔다 */
+    /* 화면 아래 고정 줄(버튼 약 76px + 복사 안내 한 줄)에 가리지 않게, 줄을 굴려 보여줄 때 이만큼 위에서 멈춘다 */
+    html { scroll-padding-bottom: 112px; }
     .bottom-bar { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, 480px); padding: 0 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(#f7f1e800, #f7f1e8 35%); }
     .bottom-bar .copy-status { margin: 0 0 6px; }
     #add-open { box-shadow: 0 4px 12px #c2410c55; }
@@ -792,6 +794,8 @@
       });
 
       li.replaceChildren(input, whenSelect, saveButton, cancelButton);
+      // 포커스만으로는 고정 줄 밑에 멈출 수 있어서, scroll-padding을 따르는 scrollIntoView로 저장·취소까지 보이게 한다
+      li.scrollIntoView({ block: 'nearest' });
       input.select();
     }
 
