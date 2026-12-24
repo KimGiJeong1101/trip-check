@@ -88,6 +88,7 @@ $steps = @(
     @{ Test = 'features.test.js'; Query = 'phase=edit-cover';      Profile = 'edit-cover' }
     @{ Test = 'features.test.js'; Query = 'phase=remaining-focus'; Profile = 'remaining-focus' }
     @{ Test = 'features.test.js'; Query = 'phase=wizard';          Profile = 'wizard' }
+    @{ Test = 'features.test.js'; Query = 'phase=undo-uncheck';    Profile = 'undo-uncheck' }
     @{ Test = 'share.test.js';    Query = 'phase=share';           Profile = 'share' }
     @{ Test = 'share.test.js';    Query = 'phase=receive';         Profile = 'receive';        Hash = "share=$validShare" }
     @{ Test = 'share.test.js';    Query = 'phase=receive2';        Profile = 'receive' }

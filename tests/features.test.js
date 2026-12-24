@@ -371,6 +371,36 @@
       const title = $('#trips').selectedOptions[0].textContent;
       check('제목에 5박 6일', !$('#wizard-dialog').open && title.includes('5박 6일'), title);
       check('숙박 일수만큼 속옷·양말', names().includes('속옷 6벌') && names().includes('양말 6켤레'), names().filter((n) => /속옷|양말/.test(n)).join(', '));
+    } else if (phase === 'undo-uncheck') {
+      // 체크 모두 해제 뒤 되돌리기. 목록이 다시 바뀌거나 여행을 바꾸면 되돌리기는 사라진다
+      const boxOf = (name) => rowOf(name).querySelector('input[type=checkbox]');
+      const checkedNames = () => names().filter((name) => boxOf(name).checked).sort().join(',');
+      const storedChecked = () => JSON.parse(localStorage.getItem('trip-check:v1')).filter((item) => item.checked).map((item) => item.name).sort().join(',');
+      const undoVisible = () => !!$('#undo-uncheck') && !$('#undo-uncheck').hidden;
+      const uncheckAll = () => { $('#menu-button').click(); $('#uncheck-all-button').click(); };
+      uncheckAll();
+      check('체크가 없으면 안내만', $('#copy-status').textContent === '풀 체크가 없어요' && !undoVisible(), $('#copy-status').textContent);
+      const picked = ['신분증·여권', '칫솔·치약', '휴대폰 충전기'];
+      for (const name of picked) boxOf(name).click();
+      uncheckAll();
+      check('모두 풀고 안내와 되돌리기 표시', checkedNames() === '' && $('#copy-status').textContent === '체크 3개를 풀었어요' && undoVisible(), $('#copy-status').textContent);
+      await sleep(4000);
+      check('되돌리기 안내는 시간이 지나도 남음', $('#copy-status').textContent === '체크 3개를 풀었어요' && undoVisible(), $('#copy-status').textContent);
+      $('#undo-uncheck').click();
+      check('되돌리면 풀었던 것만 다시 체크', checkedNames() === [...picked].sort().join(','), checkedNames());
+      check('되돌린 상태도 저장', storedChecked() === [...picked].sort().join(','), storedChecked());
+      check('되돌린 뒤 버튼은 숨고 물건 추가로 포커스', !undoVisible() && $('#copy-status').textContent === '되돌렸어요' && document.activeElement === $('#add-open'));
+      uncheckAll();
+      boxOf('이어폰').click();
+      check('다른 걸 체크하면 되돌리기 사라짐', !undoVisible());
+      uncheckAll();
+      check('(전제) 다시 풀면 되돌리기 표시', undoVisible());
+      makeTrip(['국내', '봄', '당일', ['관광']]);
+      check('여행을 바꾸면 되돌리기 사라짐', !undoVisible());
+    } else if (phase === 'shot-undo') {
+      // 화면 캡처용(실행기는 돌리지 않음)
+      for (const name of ['신분증·여권', '칫솔·치약']) rowOf(name).querySelector('input[type=checkbox]').click();
+      $('#uncheck-all-button').click();
     } else if (phase === 'shot-when') {
       // 화면 캡처용(실행기는 돌리지 않음)
       [...document.querySelectorAll('#when-filter button')][3].click();
