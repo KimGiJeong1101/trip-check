@@ -313,6 +313,23 @@
       const before = scrollY;
       openMenu(rowOf('이어폰'), 'edit');
       check('이미 보이는 줄을 고칠 때는 화면이 그대로', scrollY === before, before + ' → ' + scrollY);
+    } else if (phase === 'remaining-focus') {
+      // 남은 것만 보기에서 체크하면 그 줄이 사라진다. 키보드 위치가 맨 처음으로 튀지 않아야 한다
+      const boxes = () => [...document.querySelectorAll('#checklist li input[type=checkbox]')];
+      const boxOf = (name) => rowOf(name).querySelector('input[type=checkbox]');
+      const checkFocused = (box) => { box.focus(); box.click(); };
+      // 실패할 때 지금 포커스가 어디인지 한 줄로 보여준다
+      const focusedName = () => { const el = document.activeElement; const li = el.closest('li'); return el.tagName + (el.id ? '#' + el.id : '') + (li ? ' ' + li.querySelector('span').textContent : ''); };
+      $('#filter-button').click();
+      checkFocused(boxOf('신분증·여권'));
+      check('중간 줄을 체크하면 아랫줄 체크 칸으로', document.activeElement === boxOf('예약 확인서 (교통·숙소)'), focusedName());
+      const lastName = names()[names().length - 1];
+      const beforeLast = names()[names().length - 2];
+      checkFocused(boxOf(lastName));
+      check('마지막 줄을 체크하면 윗줄 체크 칸으로', document.activeElement === boxOf(beforeLast), focusedName());
+      while (boxes().length > 1) boxes()[0].click();
+      checkFocused(boxes()[0]);
+      check('모두 챙기면 남은 것만 스위치로', $('#checklist').textContent.includes('모두 챙겼어요') && document.activeElement === $('#filter-button'), focusedName());
     } else if (phase === 'shot-when') {
       // 화면 캡처용(실행기는 돌리지 않음)
       [...document.querySelectorAll('#when-filter button')][3].click();

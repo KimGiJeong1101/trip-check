@@ -673,7 +673,15 @@
         item.checked = checkbox.checked;
         saveItems();
         if (showRemainingOnly) {
+          // 체크한 줄이 사라져 키보드 위치가 맨 위로 튀지 않게, 그 자리에 온 줄(없으면 윗줄)의 체크 칸으로 옮긴다(삭제할 때와 같은 방식)
+          const selector = '#checklist li input[type="checkbox"]';
+          const index = [...document.querySelectorAll(selector)].indexOf(checkbox);
           render();
+          const after = [...document.querySelectorAll(selector)];
+          const next = after[index] || after[index - 1];
+          // 모두 챙겼으면 남은 것만 스위치로. 위쪽에 있어서 손가락으로 누른 경우 화면이 튀지 않게 굴리지 않는다
+          if (next) next.focus();
+          else filterButton.focus({ preventScroll: true });
         } else {
           updateProgress();
           updateWhenButtons();
