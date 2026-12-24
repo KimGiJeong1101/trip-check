@@ -8,6 +8,25 @@ Claude와 Codex가 번갈아 작업한다. 규칙은 이 파일에만 쓰고, `C
 - `PROGRESS.md`: 진행 기록. 작업을 시작할 때 읽고, 끝낼 때 갱신한다. 다음 작업자(다른 AI일 수 있음)가 이 파일만 보고 이어받을 수 있게 쓴다.
 - `tests/`: 동작 시험. 앱 실행에는 필요 없다. `run-tests.ps1`이 화면 없는 Chrome(없으면 Edge)으로 `*.test.js`를 돌린다. 시험 단계 목록은 `run-tests.ps1`의 `$steps`에 있다.
 
+## 용어표
+새 이름을 지을 때 같은 개념은 아래 이름을 쓴다.
+
+| 한글 | 코드에서 쓰는 이름 | 메모 |
+|---|---|---|
+| 기존 체크리스트 | originalItems, STORAGE_KEY | |
+| 여행(새 여행 만들기로 만든 목록) | trip, trips, TRIPS_KEY | |
+| 새 여행 만들기 창 | wizard-dialog, questions, step | |
+| 항목·물건 | item, items | |
+| 카테고리 | category, CATEGORIES | |
+| 추천 이유 | reason | |
+| 챙길 때 | when, WHENS, whenOf() | |
+| 직접 추가한 물건 | findMyItems(), MY_ITEM_REASON | |
+| 남은 것만 보기 | showRemainingOnly, filter-button | "filter"가 챙길 때 거르기와 섞여 있음. 시험이 `#filter-button`을 써서 이름은 그대로 둔다 |
+| 챙길 때 거르기 | whenFilter, when-filter | |
+| 나서기 전 점검 | leave, LEAVE_CHECKS | |
+| 아래에서 올라오는 창 | sheet | |
+| 공유 링크 / 백업 | share / backup | |
+
 ## 데이터
 브라우저 localStorage에 JSON으로 저장한다. 키 세 개는 서로 독립이다.
 - `trip-check:v1`: "기존 체크리스트"(처음부터 있던 목록)의 항목 배열.
