@@ -416,6 +416,85 @@
       $('#filter-button').click();
       makeTrip(['해외', '여름', '3박', ['물놀이']]);
       check('여행을 바꿔도 카테고리 표시', tagged());
+    } else if (phase === 'two-tabs') {
+      // 빈 iframe은 이 페이지와 저장 공간을 같이 쓰므로, 거기서 저장하면 다른 탭이 저장한 것과 똑같이 storage 이벤트가 온다
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      const other = frame.contentWindow.localStorage;
+      const V1 = 'trip-check:v1', V2 = 'trip-check:v2', LEAVE = 'trip-check:leave:v1';
+      const read = (k) => JSON.parse(localStorage.getItem(k));
+      const otherTab = (k, change) => new Promise((resolve, reject) => {
+        const value = read(k);
+        const timer = setTimeout(() => reject(new Error('storage 이벤트가 오지 않음')), 1000);
+        window.addEventListener('storage', () => { clearTimeout(timer); resolve(); }, { once: true });
+        other.setItem(k, JSON.stringify(change(value) || value));
+      });
+      const box = (name) => rowOf(name).querySelector('input[type=checkbox]');
+      const v1Names = () => read(V1).map((i) => i.name);
+
+      box('속옷').click();
+      box('이어폰').focus();
+      await otherTab(V1, (list) => { list.push({ id: 'x1', category: '약', name: '다른 탭 물건', checked: false }); });
+      check('다른 탭이 추가한 물건이 보임', names().includes('다른 탭 물건'));
+      check('다시 그려도 키보드 위치 유지', !!rowOf('이어폰') && document.activeElement === box('이어폰'));
+      box('양말').click();
+      check('체크해도 다른 탭 물건이 남음', v1Names().includes('다른 탭 물건') && read(V1).find((i) => i.name === '양말').checked);
+
+      openMenu(rowOf('잠옷'), 'edit');
+      $('#checklist .edit-input').value = '긴 잠옷';
+      await otherTab(V1, (list) => { list.push({ id: 'x2', category: '약', name: '둘째 물건', checked: false }); });
+      check('고치던 글이 남음', !!$('#checklist .edit-input') && $('#checklist .edit-input').value === '긴 잠옷');
+      key($('#checklist .edit-input'), 'Enter');
+      check('이어서 저장하면 둘 다 남음', v1Names().includes('긴 잠옷') && v1Names().includes('둘째 물건'), v1Names().slice(-3).join(','));
+
+      openMenu(rowOf('긴 잠옷'), 'edit');
+      await otherTab(V1, (list) => list.filter((i) => i.name !== '긴 잠옷'));
+      check('고치던 물건이 지워지면 안내', !$('#checklist .edit-input') && $('#message').textContent.includes('고치던 물건이 다른 탭에서'));
+
+      rowOf('이어폰').querySelector('.more-button').click();
+      await otherTab(V1, (list) => list.filter((i) => i.name !== '이어폰'));
+      check('지워진 물건의 메뉴는 닫힘', !$('#item-dialog').open && !rowOf('이어폰'));
+
+      makeTrip(['해외', '여름', '3박', ['물놀이']]);
+      const mine = $('#trips').value;
+      await otherTab(V2, (v) => { v.trips.push({ id: 't2', title: '받은 여행', items: [{ id: 'y1', category: '약', name: '밴드', checked: false }] }); v.active = 't2'; });
+      check('다른 탭의 여행이 선택 상자에 보임', optionTexts().includes('2. 받은 여행'), optionTexts().join(' / '));
+      check('보던 여행은 그대로', $('#trips').value === mine);
+      box('여권').click();
+      check('체크해도 다른 탭 여행이 남음', read(V2).trips.length === 2);
+
+      $('#rename-trip').click();
+      $('#small-dialog-input').value = '새 이름';
+      await otherTab(V2, (v) => { v.trips[1].title = '받은 여행 2'; });
+      $('#small-dialog-ok').click();
+      check('이름 바꾸는 중에 바뀌어도 둘 다 저장', read(V2).trips.map((t) => t.title).join() === '새 이름,받은 여행 2', read(V2).trips.map((t) => t.title).join());
+
+      openMenu(rowOf('여권'), 'edit');
+      const sameInput = $('#checklist .edit-input');
+      await otherTab(V2, (v) => { v.active = ''; });
+      check('다른 탭에서 고르기만 하면 다시 그리지 않음', $('#checklist .edit-input') === sameInput);
+      key(sameInput, 'Escape');
+      await otherTab(V2, (v) => { v.active = 't2'; });
+      box('신분증').click();
+      check('다른 탭에서 고르기만 한 뒤 체크해도 저장됨', read(V2).trips[0].items.find((i) => i.name === '신분증').checked);
+
+      await otherTab(V2, (v) => { v.trips = v.trips.filter((t) => t.id !== mine); });
+      check('보던 여행이 지워지면 기존 체크리스트와 안내', $('#trips').value === '' && names().includes('다른 탭 물건') && $('#message').textContent.includes('보던 여행이 다른 탭에서'));
+
+      $('#leave-checks details').open = true;
+      $('#leave-checks input').click();
+      await otherTab(LEAVE, (v) => { v.stay = ['객실 금고']; });
+      check('점검도 다시 읽고 펼친 상태 유지', $('#leave-checks details').open && $('#leave-checks').textContent.includes('숙소 나서기 전 점검 (1/7)'));
+      document.querySelectorAll('#leave-checks input')[1].click();
+      check('점검을 체크해도 다른 탭 체크가 남음', read(LEAVE).stay.join() === '객실 금고' && read(LEAVE).home.length === 2);
+
+      // 멈춰 있던 탭은 이벤트를 놓칠 수 있다. 같은 창에서 저장하면 이벤트가 오지 않는 것으로 흉내 낸다
+      const missed = read(V1);
+      missed.push({ id: 'x3', category: '약', name: '놓친 물건', checked: false });
+      localStorage.setItem(V1, JSON.stringify(missed));
+      check('(전제) 이벤트가 없으면 아직 안 보임', !names().includes('놓친 물건'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      check('탭으로 돌아오면 다시 읽음', names().includes('놓친 물건'));
     } else if (phase === 'shot-undo') {
       // 화면 캡처용(실행기는 돌리지 않음)
       for (const name of ['신분증·여권', '칫솔·치약']) rowOf(name).querySelector('input[type=checkbox]').click();

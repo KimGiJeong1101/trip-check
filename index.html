@@ -545,8 +545,10 @@
       selectTrip(trip.id);
     };
 
+    // 이 탭이 마지막으로 읽거나 저장한 값(문자열). 저장 공간의 값이 이것과 다르면 다른 탭이 바꾼 것이다
+    const lastStored = {};
     // 기존 목록은 v1에 그대로 두고 새 여행과 마지막 선택만 v2에 저장한다.
-    const originalItems = loadItems();
+    let originalItems = loadItems();
     let items = originalItems;
     let trips = [];
     let showRemainingOnly = false;
@@ -568,24 +570,36 @@
 
     function saveTrips() {
       try {
-        localStorage.setItem(TRIPS_KEY, JSON.stringify({ trips, active: tripSelect.value }));
+        const text = JSON.stringify({ trips, active: tripSelect.value });
+        localStorage.setItem(TRIPS_KEY, text);
+        lastStored[TRIPS_KEY] = text;
       } catch (error) {
         showMessage('여행 목록을 저장하지 못했습니다. 새로고침하면 변경 내용이 사라질 수 있어요.');
       }
     }
 
-    try {
-      const saved = JSON.parse(localStorage.getItem(TRIPS_KEY));
-      if (saved) {
+    // 여행들을 읽어 trips에 넣고, 저장된 마지막 선택(active)을 돌려준다
+    function loadTrips() {
+      const newTripButton = document.getElementById('new-trip');
+      trips = [];
+      newTripButton.disabled = false;
+      try {
+        const text = localStorage.getItem(TRIPS_KEY);
+        lastStored[TRIPS_KEY] = text;
+        const saved = JSON.parse(text);
+        if (!saved) return '';
         if (!Array.isArray(saved.trips) || !saved.trips.every((trip) => isItemList(trip.items))) throw new Error();
         trips = saved.trips;
-        trips.forEach(addTripOption);
-        if (trips.some((trip) => trip.id === saved.active)) tripSelect.value = saved.active;
+        return saved.active;
+      } catch (error) {
+        showMessage('저장된 여행을 읽지 못했습니다. 기존 체크리스트만 표시합니다.');
+        newTripButton.disabled = true;
+        return '';
       }
-    } catch (error) {
-      showMessage('저장된 여행을 읽지 못했습니다. 기존 체크리스트만 표시합니다.');
-      document.getElementById('new-trip').disabled = true;
     }
+    const savedActive = loadTrips();
+    trips.forEach(addTripOption);
+    if (trips.some((trip) => trip.id === savedActive)) tripSelect.value = savedActive;
     tripSelect.onchange = () => selectTrip(tripSelect.value);
 
     function currentTrip() {
@@ -613,7 +627,13 @@
             smallDialogInput.focus();
             return false;
           }
-          trip.title = title;
+          // 창을 연 사이 다른 탭에서 목록이 바뀌었을 수 있어 지금 목록에서 다시 찾는다
+          const target = trips.find((entry) => entry.id === trip.id);
+          if (!target) {
+            smallDialogHint.textContent = '다른 탭에서 지운 여행이라 이름을 바꿀 수 없어요.';
+            return false;
+          }
+          target.title = title;
           renderTripOptions();
           saveTrips();
           render();
@@ -673,6 +693,7 @@
     function loadItems() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
+        lastStored[STORAGE_KEY] = saved;
         // 처음 여는 사람은 저장된 게 없으므로 기본 목록으로 시작한다
         if (saved === null) return createDefaultItems();
         const parsed = JSON.parse(saved);
@@ -689,7 +710,9 @@
       clearUndoUncheck();
       if (tripSelect.value) return saveTrips();
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        const text = JSON.stringify(items);
+        localStorage.setItem(STORAGE_KEY, text);
+        lastStored[STORAGE_KEY] = text;
       } catch (error) {
         showMessage('저장하지 못했습니다. 새로고침하면 방금 바꾼 내용이 사라집니다.');
       }
@@ -1184,7 +1207,9 @@
 
     function loadLeaveChecked() {
       try {
-        const saved = JSON.parse(localStorage.getItem(LEAVE_KEY));
+        const text = localStorage.getItem(LEAVE_KEY);
+        lastStored[LEAVE_KEY] = text;
+        const saved = JSON.parse(text);
         if (saved === null) return { home: [], stay: [] };
         if (!Array.isArray(saved.home) || !Array.isArray(saved.stay)) throw new Error();
         return saved;
@@ -1196,18 +1221,24 @@
 
     function saveLeaveChecked() {
       try {
-        localStorage.setItem(LEAVE_KEY, JSON.stringify(leaveChecked));
+        const text = JSON.stringify(leaveChecked);
+        localStorage.setItem(LEAVE_KEY, text);
+        lastStored[LEAVE_KEY] = text;
       } catch (error) {
         showMessage('점검 목록을 저장하지 못했습니다. 새로고침하면 방금 바꾼 내용이 사라집니다.');
       }
     }
 
-    const leaveChecked = loadLeaveChecked();
+    let leaveChecked = loadLeaveChecked();
 
     function renderLeaveChecks() {
       const container = document.getElementById('leave-checks');
-      for (const { key, title, names } of LEAVE_CHECKS) {
+      // 다시 그릴 때 펼쳐 둔 점검이 접히지 않게 한다
+      const wasOpen = [...container.children].map((details) => details.open);
+      container.replaceChildren();
+      for (const [index, { key, title, names }] of LEAVE_CHECKS.entries()) {
         const details = document.createElement('details');
+        details.open = wasOpen[index] === true;
         details.className = 'category leave-check';
         const summaryElement = document.createElement('summary');
         const list = document.createElement('ul');
@@ -1345,6 +1376,66 @@
         danger: true,
         onOk: () => restoreBackup(backup.data),
       });
+    });
+
+    // 탭마다 목록을 따로 들고 있다가 통째로 저장하므로, 다른 탭이 저장한 것을 다시 읽지 않으면 그 내용을 덮어써 지운다.
+    // 고른 여행과 거르기는 이 탭의 것을 그대로 둔다
+    function syncFromStorage() {
+      const isChanged = (key) => localStorage.getItem(key) !== lastStored[key];
+      if (isChanged(LEAVE_KEY)) {
+        leaveChecked = loadLeaveChecked();
+        renderLeaveChecks();
+      }
+      const before = [originalItems, trips];
+      if (isChanged(STORAGE_KEY)) originalItems = loadItems();
+      if (isChanged(TRIPS_KEY)) loadTrips();
+      // 다른 탭에서 여행을 고르기만 한 경우(active만 바뀜)에는 화면을 다시 그리지 않는다.
+      // 화면의 줄은 예전 목록을 가리키므로 목록도 예전 것으로 둔다. 새것으로 두면 이어서 한 체크가 저장되지 않는다
+      if (JSON.stringify([originalItems, trips]) === JSON.stringify(before)) {
+        [originalItems, trips] = before;
+        return;
+      }
+
+      // 다시 그리면 고치던 칸과 키보드 위치가 사라지므로 기억해 둔다
+      const editInput = checklistElement.querySelector('.edit-input');
+      const editing = editInput && {
+        id: editInput.closest('li').dataset.id,
+        name: editInput.value,
+        when: checklistElement.querySelector('.edit-when').value,
+      };
+      const focusedRow = checklistElement.contains(document.activeElement) && document.activeElement.closest('li');
+      const focusSelector = document.activeElement.matches('.more-button') ? '.more-button' : 'input[type="checkbox"]';
+      const findRow = (id) => [...checklistElement.querySelectorAll('li')].find((li) => li.dataset.id === id);
+
+      clearUndoUncheck();
+      // ⋯ 메뉴는 예전 항목을 가리키고 있어, 그대로 누르면 엉뚱한 물건이 지워질 수 있다
+      if (itemDialog.open) itemDialog.close();
+      const activeBefore = tripSelect.value;
+      renderTripOptions();
+      if (tripSelect.value !== activeBefore) {
+        showRemainingOnly = false;
+        whenFilter = '';
+        showMessage('보던 여행이 다른 탭에서 지워져 기존 체크리스트를 보여줍니다.');
+      }
+      render();
+
+      if (editing) {
+        const row = findRow(editing.id);
+        if (row) {
+          startEdit(row, items.find((item) => item.id === editing.id));
+          row.querySelector('.edit-input').value = editing.name;
+          row.querySelector('.edit-when').value = editing.when;
+        } else {
+          showMessage(`고치던 물건이 다른 탭에서 바뀌어 저장하지 못했습니다: ${editing.name}`);
+        }
+      } else if (focusedRow) {
+        findRow(focusedRow.dataset.id)?.querySelector(focusSelector).focus({ preventScroll: true });
+      }
+    }
+    window.addEventListener('storage', syncFromStorage);
+    // 휴대폰은 뒤에 있는 탭을 멈춰 두기도 해서, 탭으로 돌아왔을 때도 확인한다
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncFromStorage();
     });
 
     renderLeaveChecks();
