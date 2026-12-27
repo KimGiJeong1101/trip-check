@@ -40,7 +40,7 @@
       $('#filter-button').click();
       $('#share-button').click();
       await sleep(50);
-      check('PC 파일에서는 Pages 주소로 링크', copied.startsWith('https://kimgijeong1101.github.io/trip-check/#share='), copied.slice(0, 60));
+      check('PC 파일에서는 Pages 주소로 링크', copied.startsWith('https://the-factman.github.io/trip-check/#share='), copied.slice(0, 60));
       check('복사 안내', $('#copy-status').textContent === '링크를 복사했어요. 카톡에 붙여넣으세요.');
       const shared = parseSharedList(copied.split('#share=')[1]);
       const trip = trips.find((t) => t.id === $('#trips').value);

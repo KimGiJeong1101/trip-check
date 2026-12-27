@@ -2,7 +2,7 @@
 
 여행 갈 때 챙길 물건을 체크하는 웹페이지예요. 설치 없이 브라우저로 열면 바로 써요.
 
-주소: https://kimgijeong1101.github.io/trip-check/
+주소: https://the-factman.github.io/trip-check/
 
 <img src="docs/screenshot-main.png" alt="첫 화면: 진행률과 카테고리별 체크리스트" width="300"> <img src="docs/screenshot-wizard.png" alt="새 여행 만들기 창: 어디로 떠나세요?" width="300">
 

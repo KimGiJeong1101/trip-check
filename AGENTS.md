@@ -44,7 +44,7 @@ Claude와 Codex가 번갈아 작업한다. 규칙은 이 파일에만 쓰고, `C
 ## 공유 링크
 - 모양: `<주소>#share=<데이터>`. 데이터는 `{ v: 1, t: 제목, i: [[category, name, reason?], ...] }`를 JSON → UTF-8 → base64url로 바꾼 것이다. 체크 상태와 챙길 때(`when`)는 넣지 않는다. 받는 쪽은 이름으로 정한 기본 챙길 때를 쓴다.
 - `#` 뒤에 담는 이유: 서버로 전송되지 않아 목록 내용이 서버 기록에 남지 않는다.
-- PC 파일(`file:`)로 열었을 때는 `SHARE_BASE_URL`(GitHub Pages 주소 `https://kimgijeong1101.github.io/trip-check/`)로 링크를 만든다. 저장소는 공개이고 Pages는 `main` 브랜치 루트에서 배포한다(2026-12-27부터).
+- PC 파일(`file:`)로 열었을 때는 `SHARE_BASE_URL`(GitHub Pages 주소 `https://the-factman.github.io/trip-check/`)로 링크를 만든다. 저장소는 공개이고 Pages는 `main` 브랜치 루트에서 배포한다(2026-12-27부터).
 - 형식을 바꾸면 `v`를 올리고, 받는 쪽이 예전 `v`도 읽을지 정한다. 이미 보낸 링크가 깨지지 않게 하기 위함이다.
 
 ## 백업 파일
@@ -53,9 +53,9 @@ Claude와 Codex가 번갈아 작업한다. 규칙은 이 파일에만 쓰고, `C
 - 저장 키를 새로 만들면 `index.html`의 `BACKUP_KEYS`에도 넣는다. 빠뜨리면 그 데이터는 백업되지 않는다. 형식을 바꾸면 `version`을 올리고 예전 파일을 읽을지 정한다.
 
 ## git
-- GitHub 저장소(`KimGiJeong1101/trip-check`, 브랜치 `main`)로 관리한다.
+- GitHub 저장소(`The-FactMan/trip-check`, 브랜치 `main`)로 관리한다.
 - 커밋·push는 사용자가 요청할 때만 한다. 커밋은 기능 하나당 하나로 나눈다.
-- `main`에 push하면 1~2분 뒤 GitHub Pages(`https://kimgijeong1101.github.io/trip-check/`)에 그대로 배포된다. push 전에 시험을 모두 통과시킨다. 저장소가 공개라 커밋 내용과 기록을 누구나 볼 수 있으니 개인 정보를 넣지 않는다.
+- `main`에 push하면 1~2분 뒤 GitHub Pages(`https://the-factman.github.io/trip-check/`)에 그대로 배포된다. push 전에 시험을 모두 통과시킨다. 저장소가 공개라 커밋 내용과 기록을 누구나 볼 수 있으니 개인 정보를 넣지 않는다.
 
 ## 실행·확인
 - 실행: `index.html`을 브라우저로 연다. 빌드 도구는 없다.
